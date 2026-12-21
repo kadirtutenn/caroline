@@ -2,21 +2,34 @@
 
 **Share a link from your phone. Your computer turns it into a second brain and AI skill drafts.**
 
-[Türkçe](README.tr.md) · MIT licensed, free to use, change and share.
+[![tests](https://github.com/kadirtutenn/caroline/actions/workflows/tests.yml/badge.svg)](https://github.com/kadirtutenn/caroline/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 
-```text
-Phone: Share → "Send to Brain"  (Android: Termux)
-        │  (iPhone: iCloud Drive, Android: Syncthing)
-        ▼
-Mac: Caroline fetches the page, post, thread or transcript
-        │
-        ├─ note           summarised, deduplicated, filed under a topic
-        ├─ reading card   one minute to read, sent back to the phone as a PDF
-        ├─ knowledge      one line per tool or idea, with its source
-        └─ skill draft    when the source teaches a repeatable method
-```
+[Türkçe](README.tr.md) · [Install](#install) · [Connect the phone](#connect-the-phone) · [Architecture](#architecture) · [Privacy](#privacy)
+
+![A link shared from a phone is fetched, filed and distilled on the Mac, then comes back to the phone as a one-minute reading card](docs/images/hero-en.png)
+
+<sub>The phones are drawn; the text on the card is what Caroline really wrote for [this post](https://jvns.ca/blog/2022/12/08/a-debugging-manifesto/). Cards are in Turkish by default; set `CAROLINE_LANG=English` for yours.</sub>
+
+You save links to read later and never do. Caroline reads them for you and gives back four things:
+
+| | What you get |
+|---|---|
+| **Reading card** | One minute to read, sent back to the phone as a PDF |
+| **Note** | Summarised, deduplicated and filed under a topic |
+| **Knowledge** | One line per tool or idea, linked to its source |
+| **Skill draft** | When the source teaches a repeatable method, a draft you can turn into a Claude Code skill |
 
 Everything is plain Markdown in a folder you own. Open it with Obsidian, or point any AI agent at it.
+
+## A real run
+
+One link, fetched, filed and written up with `agy` in 18 seconds. These are the pages it produced:
+
+| Reading card | Status page |
+|---|---|
+| ![Reading card with the sections What is it, How does it work and What does it give you](docs/images/card.png) | ![Status page listing the link, its topic and that its card is ready](docs/images/status.png) |
 
 ## Requirements
 
@@ -152,12 +165,83 @@ description: <when to use it>
 
 Do not skip the reading step: drafts are written from web pages you did not write.
 
-## How the brain learns
+## Architecture
+
+Caroline is a chain of small stages around a folder of Markdown files. There is no server and no database.
+
+```mermaid
+flowchart TB
+    subgraph phone1["Phone"]
+        share["Share a link"]
+    end
+    subgraph mac["Your Mac"]
+        watcher["<b>watcher</b><br/>checks the folder every 15 s"]
+        capture["<b>phone_links</b><br/>fetches the page, post,<br/>thread or transcript"]
+        media["<b>media</b><br/>reads images and audio<br/>(agy only)"]
+        curate["<b>curate</b><br/>removes duplicates, summarises,<br/>files under a topic"]
+        reading["<b>reading</b><br/>card, sourced facts,<br/>skill draft"]
+        questions["<b>questions</b><br/>answers what you asked<br/>about a card"]
+        pdf["<b>phone</b><br/>renders PDFs and the status page"]
+        vault[("Vault: plain Markdown")]
+    end
+    ai["The AI engine you choose<br/>agy, claude or your own command"]
+    subgraph phone2["Back on the phone"]
+        cards["Cards and status page"]
+    end
+    share -->|iCloud Drive or Syncthing| watcher
+    watcher --> capture --> media --> curate --> reading --> questions --> pdf
+    pdf -->|iCloud Drive or Syncthing| cards
+    capture & curate & reading --> vault
+    media & curate & reading & questions <-.->|answers are checked| ai
+```
+
+Each stage stands alone: if one fails, the others still run and the notes wait for the next run.
+
+### What happens when things go wrong
+
+Shared pages are untrusted text, and AI answers can be wrong. The code assumes both.
+
+| Risk | What Caroline does |
+|---|---|
+| A page hides instructions for the AI | The AI runs in a temporary folder and is not given the vault. `claude` also runs with every tool turned off. |
+| A page carries HTML or scripts | HTML and images are off when the PDF is made. |
+| The AI answers badly | Every answer is checked for allowed topics, required sections and length. A bad card is retried once, then skipped. |
+| The AI files a note in the wrong place | A copy goes to `.curate/backups` before a note is rewritten or moved. Notes are moved, never deleted. |
+| A site does not respond | The link is kept and tried up to three times, at least an hour apart. |
+
+### How it learns
+
+```mermaid
+flowchart LR
+    move["You move a note<br/>to another topic"] --> example["Saved as your example"] --> better["Used in every later filing"]
+    pile["5+ notes in one run<br/>fit no topic"] --> draft["AI drafts a new topic"] --> gate{"80% of them land in it and<br/>90% of old examples stay put?"}
+    gate -->|yes| add["Topic added,<br/>caroline rollback undoes it"]
+    gate -->|no| stay["Nothing changes"]
+```
 
 - **Topics are data**, not code. The starter list is `caroline/topics.seed.json`; your vault gets its own `Taxonomy/topics.json` once it changes.
-- **Move a note to another topic folder** and Caroline treats it as a correction and uses it as an example from then on.
-- **New topics** are added only when at least five notes need one and old notes still land where they did. `caroline rollback` undoes the last one.
-- **The AI is never trusted**: answers are validated, invalid ones are rejected, and notes are backed up in `.curate/backups` before they are rewritten or moved. Nothing is deleted.
+- **At most three topics** are added in a week, and every decision is written to `Taxonomy/learning.jsonl`.
+
+### Where things live
+
+```text
+~/Caroline
+├─ Inbox/               links that just arrived
+├─ Knowledge/<topic>/   filed notes, plus _Bilgi.md with one line per fact
+├─ Hobbies/<topic>/     the same, for everything that is not work
+├─ Reading/Digests/     the reading cards as Markdown
+├─ Skills/Taslak/       skill drafts
+├─ Taxonomy/            topics, examples and the decision log
+└─ .curate/backups/     copies taken before a change
+```
+
+| Read this file | To understand |
+|---|---|
+| [`pipeline.py`](caroline/pipeline.py) | the order of the stages |
+| [`phone_links.py`](caroline/phone_links.py) | how each kind of link is fetched |
+| [`curate.py`](caroline/curate.py) | filing, learning and new topics |
+| [`reading.py`](caroline/reading.py) | cards, facts and skill drafts |
+| [`model.py`](caroline/model.py) | the only place that talks to an AI; add an engine here |
 
 ## Settings
 
@@ -182,6 +266,7 @@ Section headings, folder names and the status page are Turkish for now. Pull req
 
 - Only `agy` reads images and audio for now. With other engines, image-only posts keep just their caption.
 - The Android route above and Windows/Linux are untested. `caroline watch --link-inbox <folder>` works on any folder your phone can sync text files into.
+- A link that arrives while Caroline is busy may wait until the next change in the folder; `caroline run` picks it up.
 - Small local models may fail the answer checks; the note then waits for the next run.
 
 ## Share the brain between computers and agents

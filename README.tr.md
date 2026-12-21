@@ -2,21 +2,34 @@
 
 **Telefondan bir link paylaş. Bilgisayarın onu ikinci beynine ve yapay zekâ skill taslaklarına dönüştürsün.**
 
-[English](README.md) · MIT lisanslı: ücretsiz kullan, değiştir, paylaş.
+[![tests](https://github.com/kadirtutenn/caroline/actions/workflows/tests.yml/badge.svg)](https://github.com/kadirtutenn/caroline/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 
-```text
-Telefon: Paylaş → "Send to Brain"  (Android: Termux)
-        │  (iPhone: iCloud Drive, Android: Syncthing)
-        ▼
-Mac: Caroline sayfayı, gönderiyi, diziyi veya video metnini alır
-        │
-        ├─ not             özetlenir, tekrarları ayıklanır, konusuna yerleşir
-        ├─ okuma kartı     bir dakikada okunur, PDF olarak telefona döner
-        ├─ bilgi kaydı     her araç veya fikir için kaynağıyla tek satır
-        └─ skill taslağı   kaynak tekrarlanabilir bir yöntem öğretiyorsa
-```
+[English](README.md) · [Kurulum](#kurulum) · [Telefonu bağla](#telefonu-bağla) · [Mimari](#mimari) · [Gizlilik](#gizlilik)
+
+![Telefondan paylaşılan link Mac'te alınır, konusuna yerleştirilir, damıtılır ve bir dakikalık okuma kartı olarak telefona döner](docs/images/hero-tr.png)
+
+<sub>Telefonlar çizim; karttaki metin, Caroline'ın [bu yazı](https://jvns.ca/blog/2022/12/08/a-debugging-manifesto/) için gerçekten yazdığı metin.</sub>
+
+Sonra okumak için link kaydediyor, sonra hiç açmıyorsun. Caroline onları senin yerine okur ve dört şey geri verir:
+
+| | Eline ne geçer |
+|---|---|
+| **Okuma kartı** | Bir dakikada okunur, PDF olarak telefona döner |
+| **Not** | Özetlenir, tekrarları ayıklanır, konusuna yerleşir |
+| **Bilgi kaydı** | Her araç veya fikir için kaynağına bağlı tek satır |
+| **Skill taslağı** | Kaynak tekrarlanabilir bir yöntem öğretiyorsa, Claude Code skill'ine çevirebileceğin bir taslak |
 
 Her şey sana ait bir klasörde düz Markdown olarak durur. Obsidian ile açabilir veya istediğin yapay zekâ ajanına gösterebilirsin.
+
+## Gerçek bir çalıştırma
+
+Tek link; alınması, yerleştirilmesi ve yazılması `agy` ile 18 saniye sürdü. Ortaya çıkan sayfalar:
+
+| Okuma kartı | Durum sayfası |
+|---|---|
+| ![Nedir, Nasıl çalışır ve Sana ne katar bölümleri olan okuma kartı](docs/images/card.png) | ![Linki, konusunu ve kartının hazır olduğunu gösteren durum sayfası](docs/images/status.png) |
 
 ## Gerekenler
 
@@ -150,12 +163,83 @@ description: <ne zaman kullanılacağı>
 
 Okuma adımını atlama: taslaklar senin yazmadığın web sayfalarından üretilir.
 
-## Beyin nasıl öğrenir
+## Mimari
 
-- **Konular koddan ayrı veridir.** Başlangıç listesi `caroline/topics.seed.json`; değiştiğinde kasan kendi `Taxonomy/topics.json` dosyasına sahip olur.
-- **Bir notu başka bir konu klasörüne taşırsan** Caroline bunu düzeltme sayar ve sonraki kararlarda örnek alır.
-- **Yeni konu**, ancak en az beş not ona ihtiyaç duyuyorsa ve eski notların yeri bozulmuyorsa eklenir. `caroline rollback` sonuncuyu geri alır.
-- **Yapay zekâya güvenilmez**: cevaplar doğrulanır, geçersizler reddedilir, notlar yeniden yazılmadan veya taşınmadan önce `.curate/backups` içine yedeklenir. Hiçbir şey silinmez.
+Caroline, bir Markdown klasörünün etrafında çalışan küçük aşamalardan oluşan bir zincirdir. Sunucu ve veritabanı yoktur.
+
+```mermaid
+flowchart TB
+    subgraph phone1["Telefon"]
+        share["Bir link paylaş"]
+    end
+    subgraph mac["Mac'in"]
+        watcher["<b>watcher</b><br/>klasöre 15 saniyede bir bakar"]
+        capture["<b>phone_links</b><br/>sayfayı, gönderiyi, diziyi<br/>veya video metnini alır"]
+        media["<b>media</b><br/>görsel ve sesi okur<br/>(yalnızca agy)"]
+        curate["<b>curate</b><br/>tekrarı ayıklar, özetler,<br/>konusuna yerleştirir"]
+        reading["<b>reading</b><br/>kart, kaynaklı bilgi,<br/>skill taslağı"]
+        questions["<b>questions</b><br/>kart hakkında sorduğunu<br/>cevaplar"]
+        pdf["<b>phone</b><br/>PDF'leri ve durum sayfasını üretir"]
+        vault[("Kasa: düz Markdown")]
+    end
+    ai["Seçtiğin yapay zekâ motoru<br/>agy, claude veya kendi komutun"]
+    subgraph phone2["Yeniden telefonda"]
+        cards["Kartlar ve durum sayfası"]
+    end
+    share -->|iCloud Drive veya Syncthing| watcher
+    watcher --> capture --> media --> curate --> reading --> questions --> pdf
+    pdf -->|iCloud Drive veya Syncthing| cards
+    capture & curate & reading --> vault
+    media & curate & reading & questions <-.->|cevaplar denetlenir| ai
+```
+
+Aşamalar birbirinden bağımsızdır: biri hata verirse diğerleri yine çalışır, notlar bir sonraki çalıştırmayı bekler.
+
+### İşler ters giderse
+
+Paylaşılan sayfalar güvenilmeyen metindir, yapay zekânın cevabı da yanlış olabilir. Kod ikisini de baştan varsayar.
+
+| Risk | Caroline ne yapar |
+|---|---|
+| Sayfada yapay zekâya gizli talimat var | Yapay zekâ geçici bir klasörde çalışır, kasa ona verilmez. `claude` ayrıca tüm araçları kapalı çalışır. |
+| Sayfada HTML veya betik var | PDF üretilirken HTML ve görseller kapalıdır. |
+| Yapay zekâ kötü cevap verdi | Her cevapta izinli konular, zorunlu bölümler ve uzunluk denetlenir. Kötü kart bir kez daha denenir, yine olmazsa yazılmaz. |
+| Yapay zekâ notu yanlış yere koydu | Not değişmeden veya taşınmadan önce kopyası `.curate/backups` içine alınır. Notlar taşınır, silinmez. |
+| Site cevap vermiyor | Link saklanır, en az birer saat arayla en fazla üç kez denenir. |
+
+### Nasıl öğrenir
+
+```mermaid
+flowchart LR
+    move["Bir notu başka<br/>konuya taşırsın"] --> example["Senin örneğin olarak saklanır"] --> better["Sonraki her yerleştirmede kullanılır"]
+    pile["Tek çalıştırmada 5+ not<br/>hiçbir konuya uymaz"] --> draft["Yapay zekâ yeni konu taslağı yazar"] --> gate{"Notların %80'i oraya düşüyor ve<br/>eski örneklerin %90'ı yerinde mi?"}
+    gate -->|evet| add["Konu eklenir,<br/>caroline rollback geri alır"]
+    gate -->|hayır| stay["Hiçbir şey değişmez"]
+```
+
+- **Konular veridir**, kod değil. Başlangıç listesi `caroline/topics.seed.json`; değiştiği anda kasanda sana ait `Taxonomy/topics.json` oluşur.
+- **Haftada en fazla üç konu** eklenir ve her karar `Taxonomy/learning.jsonl` dosyasına yazılır.
+
+### Ne nerede durur
+
+```text
+~/Caroline
+├─ Inbox/               yeni gelen linkler
+├─ Knowledge/<konu>/    yerleşmiş notlar ve her bilgi için tek satırlık _Bilgi.md
+├─ Hobbies/<konu>/      aynısı, iş dışındaki her şey için
+├─ Reading/Digests/     okuma kartlarının Markdown hali
+├─ Skills/Taslak/       skill taslakları
+├─ Taxonomy/            konular, örnekler ve karar kaydı
+└─ .curate/backups/     değişiklikten önce alınan kopyalar
+```
+
+| Şu dosyayı oku | Şunu anla |
+|---|---|
+| [`pipeline.py`](caroline/pipeline.py) | aşamaların sırası |
+| [`phone_links.py`](caroline/phone_links.py) | her link türünün nasıl alındığı |
+| [`curate.py`](caroline/curate.py) | yerleştirme, öğrenme ve yeni konular |
+| [`reading.py`](caroline/reading.py) | kartlar, bilgi kayıtları ve skill taslakları |
+| [`model.py`](caroline/model.py) | yapay zekâyla konuşan tek yer; yeni motor buraya eklenir |
 
 ## Ayarlar
 
@@ -179,6 +263,7 @@ Okuma adımını atlama: taslaklar senin yazmadığın web sayfalarından üreti
 
 - Görsel ve sesi şimdilik yalnızca `agy` okur. Diğer motorlarda sadece görselden oluşan gönderilerin açıklaması kalır.
 - Yukarıdaki Android yolu ile Windows/Linux denenmedi. `caroline watch --link-inbox <klasör>`, telefonunun metin dosyası eşitleyebildiği her klasörle çalışır.
+- Caroline meşgulken gelen link, klasörde bir sonraki değişikliğe kadar bekleyebilir; `caroline run` onu işler.
 - Küçük yerel modeller cevap doğrulamasını geçemeyebilir; not bir sonraki çalıştırmayı bekler.
 
 ## Beyni bilgisayarlar ve ajanlar arasında paylaş
