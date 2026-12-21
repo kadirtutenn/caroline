@@ -179,7 +179,7 @@ Paylaşılan sayfalar güvenilmeyen metindir, yapay zekânın cevabı da yanlı�
 |---|---|
 | Sayfada yapay zekâya gizli talimat var | Yapay zekâ geçici bir klasörde çalışır, kasa ona verilmez. `claude` ayrıca tüm araçları kapalı çalışır. |
 | Sayfada HTML veya betik var | PDF üretilirken HTML ve görseller kapalıdır. |
-| Yapay zekâ kötü cevap verdi | Her cevapta izinli konular, zorunlu bölümler ve uzunluk denetlenir. Kötü kart bir kez daha denenir, yine olmazsa yazılmaz. |
+| Yapay zekâ kötü cevap verdi | Yerleştirme ve kart cevaplarında izinli konular, zorunlu bölümler ve uzunluk denetlenir. Kötü kart bir kez daha denenir, yine olmazsa yazılmaz. |
 | Yapay zekâ notu yanlış yere koydu | Not değişmeden veya taşınmadan önce kopyası `.curate/backups` içine alınır. Notlar taşınır, silinmez. |
 | Site cevap vermiyor | Link saklanır, en az birer saat arayla en fazla üç kez denenir. |
 

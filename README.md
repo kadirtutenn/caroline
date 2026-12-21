@@ -181,7 +181,7 @@ Shared pages are untrusted text, and AI answers can be wrong. The code assumes b
 |---|---|
 | A page hides instructions for the AI | The AI runs in a temporary folder and is not given the vault. `claude` also runs with every tool turned off. |
 | A page carries HTML or scripts | HTML and images are off when the PDF is made. |
-| The AI answers badly | Every answer is checked for allowed topics, required sections and length. A bad card is retried once, then skipped. |
+| The AI answers badly | Filing and card answers are checked for allowed topics, required sections and length. A bad card is retried once, then skipped. |
 | The AI files a note in the wrong place | A copy goes to `.curate/backups` before a note is rewritten or moved. Notes are moved, never deleted. |
 | A site does not respond | The link is kept and tried up to three times, at least an hour apart. |
 
