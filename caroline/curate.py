@@ -20,6 +20,7 @@ from typing import Callable
 from caroline import model
 from caroline import topics as T
 from caroline.phone_links import append_to_category_index, capture_key, update_ledger_link, vault_notes
+from caroline.words import t
 from caroline.text_rules import domain_of
 
 Ask = Callable[[str], str]
@@ -288,13 +289,13 @@ def enrich(store: Path, tax: dict, items: dict[str, dict], ask: Ask) -> tuple[di
 
 
 def enrichment_block(row: dict) -> str:
-    parts = [BEGIN, "## Özet", row["summary"].strip()]
+    parts = [BEGIN, t("## Özet"), row["summary"].strip()]
     if row.get("key_points"):
-        parts += ["", "**Ana noktalar**"] + [f"- {x}" for x in row["key_points"]]
+        parts += ["", t("**Ana noktalar**")] + [f"- {x}" for x in row["key_points"]]
     if row.get("entities"):
-        parts += ["", "**Varlıklar:** " + ", ".join(row["entities"])]
+        parts += ["", t("**Varlıklar:**") + " " + ", ".join(row["entities"])]
     if row.get("answers"):
-        parts += ["", "**Bu not şu sorulara cevap verir**"] + [f"- {x}" for x in row["answers"]]
+        parts += ["", t("**Bu not şu sorulara cevap verir**")] + [f"- {x}" for x in row["answers"]]
     return "\n".join(parts + [END, ""])
 
 
@@ -375,7 +376,7 @@ def sync_descriptions(store: Path) -> int:
         text = p.read_text(encoding="utf-8", errors="ignore")
         if not fm_get(text[:3500], "enriched_version"):
             continue
-        m = re.search(re.escape(BEGIN) + r"\n## Özet\n(.*?)\n\n", text, re.S)
+        m = re.search(re.escape(BEGIN) + r"\n## (?:Özet|Summary)\n(.*?)\n\n", text, re.S)
         summary = " ".join(m.group(1).split())[:600] if m else ""
         if summary and fm_get(text, "description") != summary:
             p.write_text(fm_set(text, description=summary), encoding="utf-8")

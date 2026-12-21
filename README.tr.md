@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 
-[English](README.md) · [Kurulum](#kurulum) · [Telefonu bağla](#telefonu-bağla) · [Mimari](#mimari) · [Gizlilik](#gizlilik)
+[English](README.md) · [Kurulum](#kurulum) · [Telefonu bağla](#telefonu-bağla) · [Yapay zekâ ajanından kullan](#yapay-zekâ-ajanından-kullan-mcp) · [Mimari](#mimari) · [Gizlilik](#gizlilik)
 
 ![Telefondan paylaşılan link Mac'te alınır, konusuna yerleştirilir, damıtılır ve bir dakikalık okuma kartı olarak telefona döner](docs/images/hero-tr.png)
 
@@ -21,7 +21,7 @@ Sonra okumak için link kaydediyor, sonra hiç açmıyorsun. Caroline onları se
 | **Bilgi kaydı** | Her araç veya fikir için kaynağına bağlı tek satır |
 | **Skill taslağı** | Kaynak tekrarlanabilir bir yöntem öğretiyorsa, Claude Code skill'ine çevirebileceğin bir taslak |
 
-Her şey sana ait bir klasörde düz Markdown olarak durur. Obsidian ile açabilir veya istediğin yapay zekâ ajanına gösterebilirsin.
+Her şey sana ait bir klasörde düz Markdown olarak durur. [Obsidian ile açabilir](#obsidianda-gez) veya [bir yapay zekâ ajanına aratabilirsin](#yapay-zekâ-ajanından-kullan-mcp).
 
 ## Gerçek bir çalıştırma
 
@@ -30,6 +30,18 @@ Tek link; alınması, yerleştirilmesi ve yazılması `agy` ile 18 saniye sürd�
 | Okuma kartı | Durum sayfası |
 |---|---|
 | ![Nedir, Nasıl çalışır ve Sana ne katar bölümleri olan okuma kartı](docs/images/card.png) | ![Linki, konusunu ve kartının hazır olduğunu gösteren durum sayfası](docs/images/status.png) |
+
+## Obsidian'da gez
+
+[Obsidian](https://obsidian.md)'da **Open folder as vault** seçeneğiyle `~/Caroline` klasörünü aç. Bu görüntü, altı linkle ve İngilizce çıktıyla (`CAROLINE_LANG=English`) oluşturulan bir kasadan:
+
+![Solda kasa klasörleri, sağda açık bir not: özet, ana noktalar, adlar, notun cevapladığı sorular ve kaynağın linki](docs/images/obsidian.png)
+
+Notlar kaynağına, konusuna ve kartına bağlıdır; grafik kendiliğinden dolar. Bu da her gün kullanılan, birbirine bağlı 1.129 notluk bir kasa:
+
+![Mavi, turuncu, yeşil ve pembe nokta kümelerinden oluşan Obsidian grafiği](docs/images/obsidian-graph.png)
+
+<sub>Mavi: bilgi · turuncu: okuma kartları · yeşil: skill'ler · pembe: hobiler. Renkler Obsidian'ın grafik ayarlarından verildi.</sub>
 
 ## Gerekenler
 
@@ -163,9 +175,38 @@ description: <ne zaman kullanılacağı>
 
 Okuma adımını atlama: taslaklar senin yazmadığın web sayfalarından üretilir.
 
+## Yapay zekâ ajanından kullan (MCP)
+
+[brain-os-starter](https://github.com/kadirtutenn/brain-os-starter), böyle bir kasa için küçük bir MCP sunucusudur. Ajanın bir soru sorar; eşleşen notları, her birinin geldiği dosyayla birlikte alır:
+
+![Ajan hata ayıklama hakkında bir soruyla brain_context aracını çağırır; kasa iki not ve bir skill taslağıyla, dosya yollarını göstererek cevap verir](docs/images/mcp.png)
+
+<sub>Yukarıdaki İngilizce kasadan alınan gerçek cevabın kısaltılmış hali.</sub>
+
+Bunu Mac'te çalıştır. Bir token üretir, sunucuyu Claude Code'a ekler ve başlatır; kullandığın sürece pencere açık kalsın:
+
+```sh
+git clone https://github.com/kadirtutenn/brain-os-starter.git && cd brain-os-starter
+TOKEN="$(openssl rand -hex 32)"
+( umask 077; mkdir -p ~/.brain-runtime; echo "sha256\$$(printf '%s' "$TOKEN" | shasum -a 256 | cut -d' ' -f1):me:user" > ~/.brain-runtime/caroline.tokens )
+claude mcp add --scope user --transport http caroline http://127.0.0.1:8848/mcp --header "Authorization: Bearer $TOKEN"
+BRAIN_STORE_PATH=~/Caroline BRAIN_TOKEN_FILE=~/.brain-runtime/caroline.tokens mcp/install.sh --run
+```
+
+Sonra Claude Code'a örneğin şunu sor: *"Kasamda ara: takıldığım bir hatayı nasıl ayıklamalıyım?"*
+
+| Araç | Ne yapar |
+|---|---|
+| `brain_context` | Soruyla eşleşen notları belirli bir boyut sınırı içinde bulur |
+| `brain_expand` | Bulunan bir notun devamını açar |
+| `search` | Eşleşen notları tek satırlık açıklamayla listeler |
+
+HTTP sunucusuna başlıkla (header) bağlanabilen her MCP istemcisi aynı adresi kullanabilir. Sunucu yalnızca kendi Mac'inden erişilebilir.
+Kasaya yazan araçları da vardır ve notlar web sayfalarından gelen metin içerir; bu yüzden yalnızca güvendiğin ajanları bağla.
+
 ## Mimari
 
-Caroline, bir Markdown klasörünün etrafında çalışan küçük aşamalardan oluşan bir zincirdir. Sunucu ve veritabanı yoktur.
+Caroline, bir Markdown klasörünün etrafında çalışan küçük aşamalardan oluşan bir zincirdir. Caroline'ın kendisinde sunucu ve veritabanı yoktur.
 
 ![Telefon bir link paylaşır; Mac'te watcher, phone_links, media, curate, reading, questions ve phone aşamalarından geçer, hepsi Markdown kasası üzerinde çalışır; kartlar telefona döner. Yapay zekâya media, curate, reading ve questions sorar.](docs/images/architecture-tr.png)
 
@@ -217,7 +258,7 @@ Paylaşılan sayfalar güvenilmeyen metindir, yapay zekânın cevabı da yanlı�
 |---|---|---|
 | `BRAIN_STORE_PATH` | Kasa klasörü | `~/Caroline` |
 | `CAROLINE_MODEL_CMD` | Kendi yapay zekâ komutun, örneğin `ollama run <model>` | `agy`, yoksa `claude` |
-| `CAROLINE_LANG` | Özet ve kart dili | `Turkish` |
+| `CAROLINE_LANG` | Not ve kart dili. `Turkish` dışında bir değer, başlıkları ve dosya adlarını İngilizce yapar | `Turkish` |
 | `CAROLINE_READING_DIR` | PDF klasörü | `iCloud Drive/Brain Okuma Özetleri` |
 
 `caroline install`, o anda tanımlı `CAROLINE_*` değerlerini saklar; birini değiştirirsen yeniden çalıştır.
@@ -235,7 +276,3 @@ Paylaşılan sayfalar güvenilmeyen metindir, yapay zekânın cevabı da yanlı�
 - Yukarıdaki Android yolu ile Windows/Linux denenmedi. `caroline watch --link-inbox <klasör>`, telefonunun metin dosyası eşitleyebildiği her klasörle çalışır.
 - Caroline meşgulken gelen link, klasörde bir sonraki değişikliğe kadar bekleyebilir; `caroline run` onu işler.
 - Küçük yerel modeller cevap doğrulamasını geçemeyebilir; not bir sonraki çalıştırmayı bekler.
-
-## Beyni bilgisayarlar ve ajanlar arasında paylaş
-
-[brain-os-starter](https://github.com/kadirtutenn/brain-os-starter), böyle bir kasayı MCP üzerinden yapay zekâ ajanlarına açar.

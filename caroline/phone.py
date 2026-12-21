@@ -22,6 +22,7 @@ from typing import Callable
 
 from caroline.curate import fm_get, fm_set, is_capture, rel, read_log
 from caroline.phone_links import MAX_ATTEMPTS as MAX_TRIES, vault_notes
+from caroline.words import EN, t, turkish
 
 MONTHS = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
 READ_DIR = "Okunanlar"
@@ -39,9 +40,20 @@ Sorular.txt    Her satır bir istek. Örnek:  K012 Windows'ta çalışır mı?  
 PDF adının başındaki K012 gibi kod, o notun kimliğidir.
 """
 
+README_EN = """Caroline: your reading folder
+
+00-Status.pdf   Open this first. What arrived, what became of it, problems, answers to your questions.
+27 September/   Reading cards for the links you sent that day. Ads and empty pages get no PDF.
+Read/           DRAG a PDF here once you have read it. That marks it as read; it is never touched again.
+Questions.txt   One request per line. Example:  K012 does it work on Windows?   or   read K012
+                The answer appears on the next 00-Status.pdf and in the note itself.
+
+The code at the start of a PDF name, such as K012, identifies that card.
+"""
+
 
 def out_dir() -> Path:
-    default = "~/Library/Mobile Documents/com~apple~CloudDocs/Brain Okuma Özetleri"
+    default = f"~/Library/Mobile Documents/com~apple~CloudDocs/{t('Brain Okuma Özetleri')}"
     return Path(os.environ.get("CAROLINE_READING_DIR") or default).expanduser()
 
 
@@ -74,7 +86,7 @@ def find_pdf(folder: Path, code: str) -> Path | None:
 def collect_read_marks(store: Path, folder: Path) -> list[str]:
     """PDFs the owner dragged into Okunanlar/ become read_status: read."""
     marked = []
-    for pdf in sorted((folder / READ_DIR).glob("*.pdf")) if (folder / READ_DIR).is_dir() else []:
+    for pdf in sorted((folder / t(READ_DIR)).glob("*.pdf")) if (folder / t(READ_DIR)).is_dir() else []:
         code = pdf.name.split(" ", 1)[0]
         for p in digests(store):
             text = p.read_text(encoding="utf-8")
@@ -87,51 +99,51 @@ def collect_read_marks(store: Path, folder: Path) -> list[str]:
 def status_markdown(store: Path, report: dict | None = None) -> str:
     rows = []
     for p in digests(store):
-        t = p.read_text(encoding="utf-8")
-        if fm_get(t, "reading_id"):
-            rows.append({"id": fm_get(t, "reading_id"), "title": fm_get(t, "title"), "decision": fm_get(t, "decision"), "min": int(fm_get(t, "read_minutes") or 5),
-                         "read": fm_get(t, "read_status") == "read", "url": fm_get(t, "source_url"), "topic": fm_get(t, "topic").split("/")[-1]})
+        text = p.read_text(encoding="utf-8")
+        if fm_get(text, "reading_id"):
+            rows.append({"id": fm_get(text, "reading_id"), "title": fm_get(text, "title"), "decision": fm_get(text, "decision"), "min": int(fm_get(text, "read_minutes") or 5),
+                         "read": fm_get(text, "read_status") == "read", "url": fm_get(text, "source_url"), "topic": fm_get(text, "topic").split("/")[-1]})
     unread = [r for r in rows if not r["read"]]
     counts = Counter(r["decision"] for r in unread)
-    lines = ["---", 'title: "Durum"', "type: Status", "---", "", f"# Caroline durumu — {dt.datetime.now():%d.%m.%Y %H:%M}", "",
-             f"**Okunmayı bekleyen: {len(unread)}** · " + " · ".join(f"{k}: {v}" for k, v in counts.most_common()) + f" · okunan: {len(rows) - len(unread)}", "",
-             "Okudum işareti: PDF'i Dosyalar'da **Okunanlar** klasörüne sürükle. Soru sormak: **Sorular.txt** dosyasına `K012 sorum` yaz.", "",
-             "## Yeni skill taslakları", "", "_Kaynaktan çıkan yöntemler. Senin bir şey yapman gerekmez; ilgili bir işte kullanılıp işe yararsa etkinleşir._", ""]
-    drafts = sorted((store / "Skills" / "Taslak").glob("*.md"), key=lambda p: p.stat().st_mtime, reverse=True)[:5] if (store / "Skills/Taslak").is_dir() else []
-    lines += [f"- {p.stem}" for p in drafts] or ["- Yeni taslak yok."]
-    lines += ["", "## Son gelen linkler ve akıbetleri", "", "| Durum | Konu | Başlık |", "|---|---|---|"]
+    lines = ["---", f'title: "{t("Durum")}"', "type: Status", "---", "", f"# {t('Caroline durumu')} — {dt.datetime.now().strftime('%d.%m.%Y %H:%M' if turkish() else '%Y-%m-%d %H:%M')}", "",
+             f"**{t('Okunmayı bekleyen')}: {len(unread)}** · " + " · ".join(f"{k}: {v}" for k, v in counts.most_common()) + f" · {t('okunan')}: {len(rows) - len(unread)}", "",
+             t("Okudum işareti: PDF'i Dosyalar'da **Okunanlar** klasörüne sürükle. Soru sormak: **Sorular.txt** dosyasına `K012 sorum` yaz."), "",
+             f"## {t('Yeni skill taslakları')}", "", f"_{t('Kaynaktan çıkan yöntemler. Senin bir şey yapman gerekmez; ilgili bir işte kullanılıp işe yararsa etkinleşir.')}_", ""]
+    drafts = sorted((store / "Skills" / t("Taslak")).glob("*.md"), key=lambda p: p.stat().st_mtime, reverse=True)[:5] if (store / "Skills" / t("Taslak")).is_dir() else []
+    lines += [f"- {p.stem}" for p in drafts] or [f"- {t('Yeni taslak yok.')}"]
+    lines += ["", f"## {t('Son gelen linkler ve akıbetleri')}", "", f"| {t('Durum')} | {t('Konu')} | {t('Başlık')} |", "|---|---|---|"]
     recent = []
     for p in vault_notes(store):
-        t = p.read_text(encoding="utf-8", errors="ignore")
-        if not is_capture(t):
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        if not is_capture(text):
             continue
         r = rel(store, p)
         if r.startswith(("_to_delete/", "Reports/", "Reading/")):
             continue
-        if re.search(r"^fetch_status:\s*failed\s*$", t[:3000], re.M):
-            state = f"❌ {MAX_TRIES} denemede alınamadı, linki elle aç"
-        elif "fetch_status: pending" in t[:3000]:
-            state = "⚠ içerik alınamadı, yeniden denenecek"
+        if re.search(r"^fetch_status:\s*failed\s*$", text[:3000], re.M):
+            state = f"❌ {MAX_TRIES} {t('denemede alınamadı, linki elle aç')}"
+        elif "fetch_status: pending" in text[:3000]:
+            state = f"⚠ {t('içerik alınamadı, yeniden denenecek')}"
         elif r.startswith("Archive/EmptyCapture"):
-            state = "🗂 içerik yakalanamadı (arşivde, sen bakacaksın)"
+            state = f"🗂 {t('içerik yakalanamadı (arşivde, sen bakacaksın)')}"
         elif r.startswith("Archive/Noise"):
-            state = "🚫 gürültü (arşivde)"
-        elif not fm_get(t, "enriched_version"):
-            state = "🕓 işleniyor"
-        elif fm_get(t, "reading_note"):
-            state = f"📖 okuma notu hazır ({fm_get(t, 'decision')})"
+            state = f"🚫 {t('gürültü (arşivde)')}"
+        elif not fm_get(text, "enriched_version"):
+            state = f"🕓 {t('işleniyor')}"
+        elif fm_get(text, "reading_note"):
+            state = f"📖 {t('okuma notu hazır')} ({fm_get(text, 'decision')})"
         else:
-            state = "🗂 kayıtlı, okuma notu gerekmedi"
-        recent.append((fm_get(t, "captured_at"), state, fm_get(t, "topic").split("/")[-1] or "-", (re.search(r"^#\s+(.+)$", t, re.M) or [0, p.stem])[1][:70].replace("|", "/")))
+            state = f"🗂 {t('kayıtlı, okuma notu gerekmedi')}"
+        recent.append((fm_get(text, "captured_at"), state, fm_get(text, "topic").split("/")[-1] or "-", (re.search(r"^#\s+(.+)$", text, re.M) or [0, p.stem])[1][:70].replace("|", "/")))
     recent.sort(reverse=True)
     lines += [f"| {s} | {top} | {title} |" for _, s, top, title in recent[:25]]
     problems = [x for x in recent if x[1].startswith(("⚠", "🕓"))]
-    lines += ["", "## Dikkat", ""] + ([f"- {x[1]} → {x[3]}" for x in problems[:15]] or ["- Sorun yok."])
+    lines += ["", f"## {t('Dikkat')}", ""] + ([f"- {x[1]} → {x[3]}" for x in problems[:15]] or [f"- {t('Sorun yok.')}"])
     if report:
-        lines += ["", f"_Son kürasyon: {report.get('run', '-')}, yeni işlenen {report.get('enriched', 0)}, okuma notu {report.get('reading', {}).get('written', 0)}._"]
+        lines += ["", f"_{t('Son kürasyon')}: {report.get('run', '-')}, {t('yeni işlenen')} {report.get('enriched', 0)}, {t('okuma notu')} {report.get('reading', {}).get('written', 0)}._"]
     qa = [e for e in read_log(store) if e.get("event") == "answer"][-8:]
     if qa:
-        lines += ["", "## Sorduklarına cevaplar", ""]
+        lines += ["", f"## {t('Sorduklarına cevaplar')}", ""]
         for e in reversed(qa):
             lines += [f"**{e['code']}: {e['question']}**", "", e["answer"], ""]
     return "\n".join(lines) + "\n"
@@ -164,7 +176,7 @@ def day_folder(store: Path, text: str) -> str:
         d = dt.datetime.fromisoformat(when.replace("Z", "+00:00")).astimezone()
     except ValueError:
         d = dt.datetime.now()
-    return f"{d.day} {MONTHS[d.month - 1]}"
+    return f"{d.day} {t(MONTHS[d.month - 1])}"
 
 
 def sync(store: Path, folder: Path | None = None, render: Render = default_render, report: dict | None = None) -> dict:
@@ -176,33 +188,34 @@ def sync(store: Path, folder: Path | None = None, render: Render = default_rende
     for p in digests(store):
         text = p.read_text(encoding="utf-8")
         code, decision = fm_get(text, "reading_id"), fm_get(text, "decision")
-        if not code or not decision or decision == "Geç":
+        if not code or not decision or decision in ("Geç", EN["Geç"]):
             continue
         body = re.sub(r"\A---\n.*?\n---\n", "", text, count=1, flags=re.S)
         digest = hashlib.sha256(body.encode("utf-8")).hexdigest()  # metadata (read_status, ids) never triggers a rewrite
         existing = find_pdf(folder, code)
-        if existing and (state.get(code) == digest or existing.parent.name == READ_DIR):  # a PDF the owner has read, and may have marked up, is never touched
+        if existing and (state.get(code) == digest or existing.parent.name == t(READ_DIR)):  # a PDF the owner has read, and may have marked up, is never touched
             state.setdefault(code, digest)
             continue
-        dest = existing or folder / (READ_DIR if fm_get(text, "read_status") == "read" else day_folder(store, text)) / f"{code} {safe_title(fm_get(text, 'title'))}.pdf"
+        dest = existing or folder / (t(READ_DIR) if fm_get(text, "read_status") == "read" else day_folder(store, text)) / f"{code} {safe_title(fm_get(text, 'title'))}.pdf"
         if existing:
             existing.unlink()  # iCloud-evicted (dataless) PDFs raise EDEADLK on overwrite; recreate instead
         render(f"---\ntitle: {json.dumps(fm_get(text, 'title'), ensure_ascii=False)}\ntype: Digest\nread_time_minutes: {fm_get(text, 'read_minutes')}\n---\n\n{body}", dest)
         state[code] = digest
         result["pdfs"] += 1
-    readme = folder / "Brain-Okuma-Ozetleri-OKU-BENI.txt"
+    readme = folder / t("Brain-Okuma-Ozetleri-OKU-BENI.txt")
+    guide = README if turkish() else README_EN
     try:
-        stale = not readme.is_file() or readme.read_text(encoding="utf-8") != README
+        stale = not readme.is_file() or readme.read_text(encoding="utf-8") != guide
     except OSError:  # iCloud-evicted (dataless): EDEADLK in the background daemon
         stale = True
     if stale:
         readme.unlink(missing_ok=True)
-        readme.write_text(README, encoding="utf-8")
+        readme.write_text(guide, encoding="utf-8")
     md = status_markdown(store, report)
-    status_digest = hashlib.sha256(re.sub(r"Caroline durumu — [\d. :]+|^_Son kürasyon.*$", "", md, flags=re.M).encode("utf-8")).hexdigest()
+    status_digest = hashlib.sha256(re.sub(r"Caroline (?:durumu|status) — [\d. :-]+|^_(?:Son kürasyon|Last run).*$", "", md, flags=re.M).encode("utf-8")).hexdigest()
     if state.get("_status") != status_digest:
-        (folder / "00-Durum.pdf").unlink(missing_ok=True)  # same dataless EDEADLK guard as above
-        render(md, folder / "00-Durum.pdf")
+        (folder / t("00-Durum.pdf")).unlink(missing_ok=True)  # same dataless EDEADLK guard as above
+        render(md, folder / t("00-Durum.pdf"))
         state["_status"] = status_digest
         result["status"] = True
     state_file.parent.mkdir(parents=True, exist_ok=True)

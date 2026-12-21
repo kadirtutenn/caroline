@@ -26,6 +26,7 @@ from typing import Callable
 from caroline import curate as C
 from caroline import model
 from caroline.phone_links import INSTAGRAM_RE, TWITTER_RE, YTDLP, fetch_twitter_thread, vault_notes
+from caroline.words import t as word
 
 FFMPEG = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
 FFPROBE = shutil.which("ffprobe") or "/opt/homebrew/bin/ffprobe"
@@ -159,7 +160,7 @@ def read_batch(batch: dict[str, Collected], folder: Path, ask: AskMedia) -> dict
 
 
 def label(row: dict) -> str:
-    kind = "Slayt" if row["file"].startswith(("slide", "photo")) else "Kare"
+    kind = word("Slayt") if row["file"].startswith(("slide", "photo")) else word("Kare")
     return f"{kind} {re.sub(r'[^0-9]', '', row['file'])}".strip()
 
 
@@ -168,9 +169,9 @@ def sections(rows: list[dict], caption: str = "") -> str:
     images = [r for r in rows if r["text"] and not r["file"].endswith(".mp3")]
     audio = [r for r in rows if r["text"] and r["file"].endswith(".mp3")]
     if images:
-        out.append("## Görsellerden okunan metin\n\n" + "\n\n".join(f"### {label(r)}\n{r['text']}" for r in images))
+        out.append(word("## Görsellerden okunan metin") + "\n\n" + "\n\n".join(f"### {label(r)}\n{r['text']}" for r in images))
     if audio:
-        out.append("## Konuşma metni\n\n" + "\n\n".join(r["text"] for r in audio))
+        out.append(word("## Konuşma metni") + "\n\n" + "\n\n".join(r["text"] for r in audio))
     return "\n\n".join(out)
 
 
@@ -257,7 +258,7 @@ def apply(store: Path, note: Path, block: str, usable: int, run: str) -> None:
     text = note.read_text(encoding="utf-8")
     recovered = usable >= MIN_TEXT
     if block:
-        text = re.sub(r"(?s)\n## (Görsellerden okunan metin|Konuşma metni).*?(?=\n## Processing notes|\Z)", "", text)
+        text = re.sub(r"(?s)\n## (Görsellerden okunan metin|Konuşma metni|Text read from images|Spoken text).*?(?=\n## Processing notes|\Z)", "", text)
         marker = "\n## Processing notes"
         text = text.replace(marker, "\n" + block + "\n" + marker, 1) if marker in text else text.rstrip() + "\n\n" + block + "\n"
     text = C.fm_set(text, media_at=dt.datetime.now().isoformat(timespec="seconds"), media_status="read" if recovered else "unreadable",

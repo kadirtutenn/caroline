@@ -20,6 +20,7 @@ from caroline import model
 from caroline.curate import BEGIN, END, Ask, fm_get, fm_set, facts, rel, shared_of
 from caroline.phone_links import capture_key, vault_notes
 from caroline.text_rules import detect_noise
+from caroline.words import card, t
 
 TEMPLATE = Path(__file__).with_name("reading.md")
 DECISIONS = ("Bilgi", "Skill taslağı", "Geç")
@@ -140,34 +141,34 @@ def write_reading_note(store: Path, note: Path, md: str, run: str, target: Path 
         "---", "type: Digest", f"title: {json.dumps(title, ensure_ascii=False)}", f"slug: {path.stem}",
         f"source_url: {json.dumps(fm_get(text, 'source_url'))}", f"source_note: {json.dumps(rel(store, note))}",
         f"topic: {json.dumps(fm_get(text, 'topic'))}", f"form: {json.dumps(fm_get(text, 'form'))}",
-        f"decision: {json.dumps(decision, ensure_ascii=False)}", f"read_time_minutes: {int(minutes.group(1)) if minutes else max(2, len(md.split()) // 200)}", f"read_minutes: {int(minutes.group(1)) if minutes else max(2, len(md.split()) // 200)}",
+        f"decision: {json.dumps(t(decision), ensure_ascii=False)}", f"read_time_minutes: {int(minutes.group(1)) if minutes else max(2, len(md.split()) // 200)}", f"read_minutes: {int(minutes.group(1)) if minutes else max(2, len(md.split()) // 200)}",
         'read_status: "unread"', f"created_at: {dt.datetime.now().isoformat(timespec='seconds')}",
         f"description: {json.dumps(' '.join(re.sub(r'[#>*|]', ' ', md.split('## Nedir?')[-1].split('##')[0]).split())[:600], ensure_ascii=False)}", "---", "", ""])
-    path.write_text(head + tidy(md).strip() + "\n", encoding="utf-8")
-    note.write_text(fm_set(text, reading_note=f"[[{rel(store, path)[:-3]}]]", decision=decision), encoding="utf-8")
+    path.write_text(head + card(tidy(md)).strip() + "\n", encoding="utf-8")
+    note.write_text(fm_set(text, reading_note=f"[[{rel(store, path)[:-3]}]]", decision=t(decision)), encoding="utf-8")
     keep(store, note, title, extra)
     return path
 
 
 def keep(store: Path, note: Path, title: str, extra: dict[str, str]) -> None:
     """Knowledge lines go to the topic's _Bilgi.md (once per source); a method goes to Skills/Taslak/ as a draft."""
-    link = f"[[{rel(store, note)[:-3]}|kaynak]]"
-    lines = [f"{ln} ({link})" for ln in extra.get("Bilgi kaydı", "").splitlines() if ln.startswith("- **")]
+    link = f"[[{rel(store, note)[:-3]}|{t('kaynak')}]]"
+    lines = [f"{card(ln)} ({link})" for ln in extra.get("Bilgi kaydı", "").splitlines() if ln.startswith("- **")]
     topic = fm_get(note.read_text(encoding="utf-8"), "topic") or "Inbox/Review"
-    page = store / topic / "_Bilgi.md"
-    old = page.read_text(encoding="utf-8") if page.is_file() else f"# {topic.split('/')[-1]}: bilinenler\n\nOkunan kaynaklardan otomatik çıkarılır. Her satırın sonunda kaynağı var.\n"
+    page = store / topic / t("_Bilgi.md")
+    old = page.read_text(encoding="utf-8") if page.is_file() else f"# {topic.split('/')[-1]}: {t('bilinenler')}\n\n{t('Okunan kaynaklardan otomatik çıkarılır. Her satırın sonunda kaynağı var.')}\n"
     if lines and link not in old:
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text(old.rstrip() + "\n" + "\n".join(lines) + "\n", encoding="utf-8")
     draft = extra.get("Skill taslağı", "")
     name = re.search(r"\*\*Ad:\*\*\s*([a-z0-9-]+)", draft)
     if name:
-        path = store / "Skills" / "Taslak" / f"{name.group(1)[:60]}.md"
+        path = store / "Skills" / t("Taslak") / f"{name.group(1)[:60]}.md"
         if not path.exists():  # an existing draft may already carry test notes: never overwrite it
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(f"---\ntype: SkillDraft\nstatus: draft\nsource_note: {json.dumps(rel(store, note))}\ncreated_at: {dt.date.today()}\n---\n\n"
-                            f"# {name.group(1)}\n\nKaynak: {title} ({link})\n\n{draft}\n\n"
-                            "> Taslak: kaynağın iddiası, henüz denenmedi. Gerçek bir işte kullanılıp işe yararsa etkinleşir.\n", encoding="utf-8")
+                            f"# {name.group(1)}\n\n{t('Kaynak')}: {title} ({link})\n\n{card(draft)}\n\n"
+                            f"> {t('Taslak: kaynağın iddiası, henüz denenmedi. Gerçek bir işte kullanılıp işe yararsa etkinleşir.')}\n", encoding="utf-8")
 
 
 def generate(store: Path, ask: Ask, run: str, limit: int | None = None) -> dict:

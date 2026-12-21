@@ -18,6 +18,8 @@ from typing import Any
 
 from bs4 import BeautifulSoup
 
+from caroline.words import t as word, turkish
+
 
 URL_RE = re.compile(r"https?://[^\s<>\])\"'`]+")
 YOUTUBE_RE = re.compile(
@@ -277,7 +279,7 @@ def fetch_twitter_thread(url: str, timeout: int = 20) -> Article:
 
     quote = main_tweet.get("quote") or {}
     if quote.get("text"):  # the substance of a quote tweet lives in the quoted tweet (author stays out: Rule 7)
-        thread_lines += ["### Alıntılanan tweet", quote["text"].strip(), ""]
+        thread_lines += [word("### Alıntılanan tweet"), quote["text"].strip(), ""]
     article = main_tweet.get("article") or {}
     body = article_markdown(article)
     if body:
@@ -286,7 +288,7 @@ def fetch_twitter_thread(url: str, timeout: int = 20) -> Article:
 
     full_text = "\n\n".join(thread_lines)
     snippet = main_tweet.get("text", "").replace("\n", " ")[:60]
-    title = (article.get("title") or "").strip() or (f"{snippet}..." if snippet else "X gönderisi")
+    title = (article.get("title") or "").strip() or (f"{snippet}..." if snippet else word("X gönderisi"))
     description = (article.get("preview_text") or "").strip() or f"Thread of {total} tweet(s)."
     final_url = canonical_x_url(main_tweet.get("url", url))
     substance = len(re.sub(r"!\[[^\]]*\]\([^)]*\)|https?://\S+|#\w+|^#{1,6} .*$", " ", full_text, flags=re.M).strip())
@@ -429,7 +431,7 @@ def fetch_reddit(url: str, timeout: int = 20) -> Article:
         title = clean_text(title_el.get_text()) if title_el else heading
         body = soup.select_one(".expando .usertext-body .md") or soup.select_one("div.entry .usertext-body .md")
         comments = [clean_text(c.get_text()) for c in soup.select(".commentarea .comment .usertext-body .md")[:8]]  # authors stay out: Rule 7
-        parts = [f"## Gönderi\n\n{clean_text(body.get_text())}" if body and body.get_text().strip() else "", *(["## Yorumlar\n\n" + "\n\n".join(f"- {c}" for c in comments if c)] if comments else [])]
+        parts = [f"{word('## Gönderi')}\n\n{clean_text(body.get_text())}" if body and body.get_text().strip() else "", *([word("## Yorumlar") + "\n\n" + "\n\n".join(f"- {c}" for c in comments if c)] if comments else [])]
         text = "\n\n".join(x for x in parts if x)
         thin = len(text) < 80
         return Article(url=url, final_url=final_url, title=title or "Reddit", description=(comments[0] if comments else title)[:200], text=text,
@@ -437,7 +439,7 @@ def fetch_reddit(url: str, timeout: int = 20) -> Article:
     titles = [clean_text(a.get_text()) for a in soup.select("a.title")[:10]]
     if not titles:
         raise CaptureError("reddit_empty_listing")
-    return Article(url=url, final_url=final_url, title=f"Reddit {path.strip('/')}", description="Subreddit listing", text="## Öne çıkan başlıklar\n\n" + "\n".join(f"- {t}" for t in titles),
+    return Article(url=url, final_url=final_url, title=f"Reddit {path.strip('/')}", description="Subreddit listing", text=word("## Öne çıkan başlıklar") + "\n\n" + "\n".join(f"- {t}" for t in titles),
                    status="partial", reason="subreddit_listing")
 
 
@@ -712,6 +714,14 @@ Bu dosya, iPhone üzerinden paylaştığınız bağlantıların durumunu, geliş
 |---|---|---|---|---|
 """
 
+SHARED_LINKS_HEADER_EN = """# Shared links
+
+Every link sent from the phone, when it arrived and the note it became.
+
+| Status | Sent | Processed | Link | Note |
+|---|---|---|---|---|
+"""
+
 
 def sync_shared_links_ledger(
     store: Path, source: Path, processed_items: list[tuple[str, str, str]]
@@ -733,11 +743,11 @@ def sync_shared_links_ledger(
         try:
             ledger_path.parent.mkdir(parents=True, exist_ok=True)
             if not ledger_path.exists() or not ledger_path.stat().st_size:
-                text = SHARED_LINKS_HEADER
+                text = SHARED_LINKS_HEADER if turkish() else SHARED_LINKS_HEADER_EN
             else:
                 text = safe_read_text(ledger_path)
                 if not text.strip():
-                    text = SHARED_LINKS_HEADER
+                    text = SHARED_LINKS_HEADER if turkish() else SHARED_LINKS_HEADER_EN
 
             lines = text.splitlines()
             new_lines = []

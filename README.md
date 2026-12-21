@@ -6,11 +6,11 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 
-[Türkçe](README.tr.md) · [Install](#install) · [Connect the phone](#connect-the-phone) · [Architecture](#architecture) · [Privacy](#privacy)
+[Türkçe](README.tr.md) · [Install](#install) · [Connect the phone](#connect-the-phone) · [Use it from an AI agent](#use-it-from-an-ai-agent-mcp) · [Architecture](#architecture) · [Privacy](#privacy)
 
 ![A link shared from a phone is fetched, filed and distilled on the Mac, then comes back to the phone as a one-minute reading card](docs/images/hero-en.png)
 
-<sub>The phones are drawn; the text on the card is what Caroline really wrote for [this post](https://jvns.ca/blog/2022/12/08/a-debugging-manifesto/). Cards are in Turkish by default; set `CAROLINE_LANG=English` for yours.</sub>
+<sub>The phones are drawn; the text on the card is what Caroline really wrote for [this post](https://jvns.ca/blog/2022/12/08/a-debugging-manifesto/).</sub>
 
 You save links to read later and never do. Caroline reads them for you and gives back four things:
 
@@ -21,15 +21,28 @@ You save links to read later and never do. Caroline reads them for you and gives
 | **Knowledge** | One line per tool or idea, linked to its source |
 | **Skill draft** | When the source teaches a repeatable method, a draft you can turn into a Claude Code skill |
 
-Everything is plain Markdown in a folder you own. Open it with Obsidian, or point any AI agent at it.
+Everything is plain Markdown in a folder you own. [Open it with Obsidian](#browse-it-in-obsidian), or [let an AI agent search it](#use-it-from-an-ai-agent-mcp).
 
 ## A real run
 
-One link, fetched, filed and written up with `agy` in 18 seconds. These are the pages it produced:
+Six links in one go. `agy` filed five of them and wrote four cards and a skill draft, in 55 seconds and two AI calls (making the PDFs not included).
+The sixth site did not respond, so Caroline kept the link to try again:
 
 | Reading card | Status page |
 |---|---|
-| ![Reading card with the sections What is it, How does it work and What does it give you](docs/images/card.png) | ![Status page listing the link, its topic and that its card is ready](docs/images/status.png) |
+| ![Reading card with the sections What is it, How does it work and What is in it for you](docs/images/card-en.png) | ![Status page listing the links, their topics, which cards are ready and one link that could not be fetched](docs/images/status-en.png) |
+
+## Browse it in Obsidian
+
+Choose **Open folder as vault** in [Obsidian](https://obsidian.md) and pick `~/Caroline`. This is the vault from the run above:
+
+![Obsidian with the vault folders on the left and a filed note open: summary, key points, names, the questions it answers and a link to the source](docs/images/obsidian.png)
+
+Notes link to their source, topic and card, so the graph fills in by itself. This is a vault in daily use, with 1,129 connected notes:
+
+![Obsidian graph with clusters of blue, orange, green and pink dots](docs/images/obsidian-graph.png)
+
+<sub>Blue: knowledge · orange: reading cards · green: skills · pink: hobbies. Colours were set in Obsidian's graph settings.</sub>
 
 ## Requirements
 
@@ -42,8 +55,11 @@ One link, fetched, filed and written up with `agy` in 18 seconds. These are the 
 
 ```sh
 pipx install git+https://github.com/kadirtutenn/caroline.git
+echo 'export CAROLINE_LANG=English' >> ~/.zprofile && source ~/.zprofile
 caroline init
 ```
+
+The second line switches notes, cards and folder names to English; the default is Turkish. Set it before the first run, because files that already exist are not renamed.
 
 `init` creates the vault (`~/Caroline`), the two iCloud folders, and downloads the Chromium build used to make PDFs.
 It prints which AI engine it found.
@@ -73,7 +89,7 @@ caroline install
 ```
 
 **Try it:** open an article in Safari and choose Share → `Send to Brain`. If the iPhone asks for permission the first time, allow it. Within a few minutes
-`iCloud Drive/Brain Okuma Özetleri/00-Durum.pdf` appears in the Files app with your link on it.
+`iCloud Drive/Brain Reading Cards/00-Status.pdf` appears in the Files app with your link on it.
 
 Screenshots and files need no shortcut: use Share → **Save to Files** and pick `iCloud Drive/Brain-File-Inbox`.
 
@@ -116,11 +132,11 @@ caroline init --link-inbox ~/CarolinePhone/links --file-inbox ~/CarolinePhone/fi
 caroline install --link-inbox ~/CarolinePhone/links --file-inbox ~/CarolinePhone/files
 ```
 
-**Try it:** open an article in the browser and choose Share → **Termux**. Within a few minutes `Caroline/cards/00-Durum.pdf` appears on the phone with your link on it.
+**Try it:** open an article in the browser and choose Share → **Termux**. Within a few minutes `Caroline/cards/00-Status.pdf` appears on the phone with your link on it.
 
 - Termux accepts a bare link only. When an app adds text around the link, copy the link and share that instead.
 - If syncing stops, lift the battery restriction for Syncthing in Android settings.
-- Wherever `iCloud Drive/Brain Okuma Özetleri` is mentioned below, read `Caroline/cards`.
+- Wherever `iCloud Drive/Brain Reading Cards` is mentioned below, read `Caroline/cards`.
 
 ### If a link does not arrive
 
@@ -142,18 +158,18 @@ Logs are in `~/Library/Logs/Caroline`.
 
 ## Read and answer from the phone
 
-Open `iCloud Drive/Brain Okuma Özetleri` in the Files app:
+Open `iCloud Drive/Brain Reading Cards` in the Files app:
 
 | Item | What it does |
 |---|---|
-| `00-Durum.pdf` | Status page: what arrived, what became of it, new skill drafts, answers |
-| `21 Aralık/…pdf` | Reading cards, filed by the day you sent the link |
-| `Okunanlar/` | Drag a PDF here to mark it as read |
-| `Sorular.txt` | Write `K012 does it work on Windows?` and the answer appears on the next status page, taken only from that source |
+| `00-Status.pdf` | Status page: what arrived, what became of it, new skill drafts, answers |
+| `21 December/…pdf` | Reading cards, filed by the day you sent the link |
+| `Read/` | Drag a PDF here to mark it as read |
+| `Questions.txt` | Write `K012 does it work on Windows?` and the answer appears on the next status page, taken only from that source |
 
 ## From draft to working skill
 
-Drafts land in `Skills/Taslak/<name>.md`. A draft is **what the source claims, not something that was tested**. Read it, try it once,
+Drafts land in `Skills/Drafts/<name>.md`. A draft is **what the source claims, not something that was tested**. Read it, try it once,
 and if it helps, make it a Claude Code skill by saving it as `~/.claude/skills/<name>/SKILL.md` with this header:
 
 ```markdown
@@ -165,9 +181,38 @@ description: <when to use it>
 
 Do not skip the reading step: drafts are written from web pages you did not write.
 
+## Use it from an AI agent (MCP)
+
+[brain-os-starter](https://github.com/kadirtutenn/brain-os-starter) is a small MCP server for a vault like this one. Your agent asks a question and gets back the matching notes, with the file each one came from:
+
+![The agent calls brain_context with a question about debugging; the vault answers with two notes and a skill draft, each with its file path](docs/images/mcp.png)
+
+<sub>A real answer from the vault above, shortened.</sub>
+
+Run this on the Mac. It makes a token, adds the server to Claude Code and starts it; keep the window open while you use it:
+
+```sh
+git clone https://github.com/kadirtutenn/brain-os-starter.git && cd brain-os-starter
+TOKEN="$(openssl rand -hex 32)"
+( umask 077; mkdir -p ~/.brain-runtime; echo "sha256\$$(printf '%s' "$TOKEN" | shasum -a 256 | cut -d' ' -f1):me:user" > ~/.brain-runtime/caroline.tokens )
+claude mcp add --scope user --transport http caroline http://127.0.0.1:8848/mcp --header "Authorization: Bearer $TOKEN"
+BRAIN_STORE_PATH=~/Caroline BRAIN_TOKEN_FILE=~/.brain-runtime/caroline.tokens mcp/install.sh --run
+```
+
+Then ask Claude Code something like *"Search my vault: how should I debug a bug I am stuck on?"*
+
+| Tool | What it does |
+|---|---|
+| `brain_context` | Finds the notes that match a question, within a size limit |
+| `brain_expand` | Opens more of a note that was found |
+| `search` | Lists matching notes with a one-line description |
+
+Any MCP client that can connect to an HTTP server with a header can use the same address. The server listens only on your Mac.
+It also has tools that write to the vault, and notes contain text from web pages, so connect only agents you trust.
+
 ## Architecture
 
-Caroline is a chain of small stages around a folder of Markdown files. There is no server and no database.
+Caroline is a chain of small stages around a folder of Markdown files. Caroline itself has no server and no database.
 
 ![The phone shares a link; on the Mac it passes through watcher, phone_links, media, curate, reading, questions and phone, which work on a vault of Markdown files; cards return to the phone. Media, curate, reading and questions ask the AI engine.](docs/images/architecture-en.png)
 
@@ -197,10 +242,10 @@ Shared pages are untrusted text, and AI answers can be wrong. The code assumes b
 ```text
 ~/Caroline
 ├─ Inbox/               links that just arrived
-├─ Knowledge/<topic>/   filed notes, plus _Bilgi.md with one line per fact
+├─ Knowledge/<topic>/   filed notes, plus _Facts.md with one line per fact
 ├─ Hobbies/<topic>/     the same, for everything that is not work
 ├─ Reading/Digests/     the reading cards as Markdown
-├─ Skills/Taslak/       skill drafts
+├─ Skills/Drafts/       skill drafts
 ├─ Taxonomy/            topics, examples and the decision log
 └─ .curate/backups/     copies taken before a change
 ```
@@ -219,11 +264,10 @@ Shared pages are untrusted text, and AI answers can be wrong. The code assumes b
 |---|---|---|
 | `BRAIN_STORE_PATH` | Vault folder | `~/Caroline` |
 | `CAROLINE_MODEL_CMD` | Your own AI command, e.g. `ollama run <model>` | first of `agy`, `claude` |
-| `CAROLINE_LANG` | Language of summaries and cards | `Turkish` |
-| `CAROLINE_READING_DIR` | Where PDFs go | `iCloud Drive/Brain Okuma Özetleri` |
+| `CAROLINE_LANG` | Language of notes and cards. Anything other than `Turkish` gives English headings and file names | `Turkish` |
+| `CAROLINE_READING_DIR` | Where PDFs go | `iCloud Drive/Brain Reading Cards` |
 
 `caroline install` stores the `CAROLINE_*` values that are set at that moment; run it again after changing one.
-Section headings, folder names and the status page are Turkish for now. Pull requests are welcome.
 
 ## Privacy
 
@@ -238,10 +282,6 @@ Section headings, folder names and the status page are Turkish for now. Pull req
 - The Android route above and Windows/Linux are untested. `caroline watch --link-inbox <folder>` works on any folder your phone can sync text files into.
 - A link that arrives while Caroline is busy may wait until the next change in the folder; `caroline run` picks it up.
 - Small local models may fail the answer checks; the note then waits for the next run.
-
-## Share the brain between computers and agents
-
-[brain-os-starter](https://github.com/kadirtutenn/brain-os-starter) serves a vault like this one to AI agents over MCP.
 
 ## Develop
 

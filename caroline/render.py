@@ -7,6 +7,8 @@ from pathlib import Path
 
 import markdown_it
 
+from caroline.words import t
+
 CSS_STYLE = """
 @page {
   size: A4;
@@ -175,9 +177,9 @@ def convert_markdown_to_html(md_path: Path) -> str:
     """Raw HTML in a note is escaped: the text comes from web pages and must never run in the renderer."""
     meta, body = extract_frontmatter(md_path.read_text(encoding="utf-8", errors="ignore"))
     title = html.escape(meta.get("title", md_path.stem))
-    category, badge = "Caroline • Okuma kartı", f"~{html.escape(meta.get('read_time_minutes') or '1')} dk"
+    category, badge = f"Caroline • {t('Okuma kartı')}", f"~{html.escape(meta.get('read_time_minutes') or '1')} {t('dk')}"
     if meta.get("type") == "Status":
-        category, badge = "Caroline • Durum sayfası", "güncel"
+        category, badge = f"Caroline • {t('Durum sayfası')}", t("güncel")
     rendered = markdown_it.MarkdownIt("commonmark", {"html": False}).enable("table").disable("image").render(body)
     return f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>{title}</title><style>{CSS_STYLE}</style></head>

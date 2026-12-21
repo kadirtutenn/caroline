@@ -1,9 +1,11 @@
 """One link in, everything out: note, reading card, knowledge line, skill draft and PDFs, through the real CLI and a fake AI."""
 
 import plistlib
+import re
 import sys
+from pathlib import Path
 
-from caroline import cli, phone, service
+from caroline import cli, phone, questions, service, words
 from caroline.phone_links import Article
 from caroline.render import convert_markdown_to_html
 
@@ -24,7 +26,7 @@ else:
 '''
 
 
-def test_a_shared_link_becomes_a_note_a_card_knowledge_and_a_skill_draft(tmp_path, monkeypatch):
+def share_one_link(tmp_path, monkeypatch):
     ai = tmp_path / "ai.py"
     ai.write_text(FAKE_AI, encoding="utf-8")
     monkeypatch.setenv("CAROLINE_MODEL_CMD", f"{sys.executable} {ai}")
@@ -36,14 +38,43 @@ def test_a_shared_link_becomes_a_note_a_card_knowledge_and_a_skill_draft(tmp_pat
     inbox, store = tmp_path / "links", tmp_path / "vault"
     inbox.mkdir()
     (inbox / "links.txt").write_text("https://example.test/plan\n", encoding="utf-8")
+    assert cli.main(["--store", str(store), "run", "--link-inbox", str(inbox)]) == 0
+    return store, tmp_path / "phone", inbox
 
+
+def test_a_shared_link_becomes_a_note_a_card_knowledge_and_a_skill_draft(tmp_path, monkeypatch):
+    store, folder, _ = share_one_link(tmp_path, monkeypatch)
+    topic = store / "Knowledge/Technical/AI-Agents"
+    assert list(topic.glob("plan-files-*.md")) and "**Plan file**" in (topic / "_Bilgi.md").read_text(encoding="utf-8")
+    assert "1. Read the plan." in (store / "Skills/Taslak/resume-from-plan.md").read_text(encoding="utf-8")
+    assert "## Nedir?" in next((store / "Reading/Digests").glob("*.md")).read_text(encoding="utf-8")
+    assert (folder / "00-Durum.pdf").is_file() and list(folder.glob("*/K001 *.pdf"))
+
+
+def test_english_output_has_no_turkish_left_in_it(tmp_path, monkeypatch):
+    monkeypatch.setenv("CAROLINE_LANG", "English")
+    store, folder, inbox = share_one_link(tmp_path, monkeypatch)
+    (folder / "Questions.txt").write_text("K999 is it there?\nread K001\n", encoding="utf-8")
     assert cli.main(["--store", str(store), "run", "--link-inbox", str(inbox)]) == 0
 
-    folder = store / "Knowledge/Technical/AI-Agents"
-    assert list(folder.glob("plan-files-*.md")) and "**Plan file**" in (folder / "_Bilgi.md").read_text(encoding="utf-8")
-    assert "1. Read the plan." in (store / "Skills/Taslak/resume-from-plan.md").read_text(encoding="utf-8")
-    assert list((store / "Reading/Digests").glob("*.md"))
-    assert (tmp_path / "phone/00-Durum.pdf").is_file() and list((tmp_path / "phone").glob("*/K001 *.pdf"))
+    topic = store / "Knowledge/Technical/AI-Agents"
+    assert "When: long tasks" in (topic / "_Facts.md").read_text(encoding="utf-8")
+    assert "**Name:** resume-from-plan" in (store / "Skills/Drafts/resume-from-plan.md").read_text(encoding="utf-8")
+    assert "**Decision: Skill draft**" in next(folder.glob("*/K001 *.pdf")).read_text(encoding="utf-8")
+    assert "No reading card has this code" in (folder / "00-Status.pdf").read_text(encoding="utf-8")
+    assert 'read_status: "read"' in next((store / "Reading/Digests").glob("*.md")).read_text(encoding="utf-8")
+    turkish = re.compile(r"[çğışöüÇĞİŞÖÜ]|Karar|Bilgi|Taslak|Okunan|Sorular|Durum|Nedir|kaynak|okuma")
+    for root in (store, folder):
+        for path in (p for p in root.rglob("*") if p.is_file()):
+            assert not turkish.search(str(path.relative_to(root))), path
+            assert not turkish.search(path.read_text(encoding="utf-8")), (path, turkish.search(path.read_text(encoding="utf-8")))
+
+
+def test_every_word_the_code_asks_for_has_a_translation(monkeypatch):
+    source = "\n".join(p.read_text(encoding="utf-8") for p in Path(words.__file__).parent.glob("*.py"))
+    asked = {m[2] for m in re.finditer(r"""\b(?:t|word)\((["'])((?:\\.|(?!\1).)+)\1\)""", source)}
+    assert len(asked) > 40 and not {a.replace("\\'", "'") for a in asked} - words.EN.keys()
+    assert set(phone.MONTHS) | {phone.READ_DIR, questions.HEADER} <= words.EN.keys()
 
 
 def test_html_from_a_web_page_never_runs_in_the_pdf_renderer(tmp_path):
