@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "fallback": "Inbox/Review",
+  "forms": ["tool", "model", "repo", "news", "tutorial", "guide", "list", "paper", "report", "opinion", "promo", "media-tip"],
+  "rules": [
+    "Primary subject wins, not an incidental keyword. Ask: under which topic would the reader search for this note?",
+    "Application domain beats technology when the note is about the outcome: a crypto bot's profit is Finance, a film tip made with AI is Cinema.",
+    "AI split: model weights, releases and benchmarks are AI-Models; software that acts using models is AI-Agents; non-AI software is Dev-Tools.",
+    "If two topics fit, choose with rules 1-3 and list the other in secondary_topics. Never copy a note into two topics.",
+    "If no topic fits, use the fallback and put a short free-text proposed_topic. Never invent a topic id."
+  ],
+  "topics": [
+    {
+      "id": "Knowledge/Technical/AI-Models",
+      "status": "active",
+      "definition": "Model weights, model releases, benchmarks, model hosting and runtimes for running models locally.",
+      "include": ["open-weight model announcements and benchmarks", "local model runtimes and hardware fit", "model architecture research"],
+      "exclude": [
+        {"when": "a tool or app that uses a model to act on the user's behalf", "goto": "Knowledge/Technical/AI-Agents"},
+        {"when": "a trading strategy or its profit, even if a model produced it", "goto": "Knowledge/Finance"}
+      ],
+      "examples": [
+        {"title": "Google TimesFM time-series forecasting model announcement"},
+        {"title": "Open source LTX video generation model weights link"}
+      ]
+    },
+    {
+      "id": "Knowledge/Technical/AI-Agents",
+      "status": "active",
+      "definition": "Coding agents and their ecosystem: agent frameworks, orchestration, harnesses, Claude Code plugins, skills and MCP servers, prompt collections, and agents that operate devices.",
+      "include": ["Claude Code and Codex plugins, skills, hooks, MCP", "agent orchestration and harness design", "prompt collections and agentic development environments"],
+      "exclude": [
+        {"when": "the note is about model weights, a release or a benchmark", "goto": "Knowledge/Technical/AI-Models"},
+        {"when": "the software has nothing to do with AI", "goto": "Knowledge/Technical/Dev-Tools"},
+        {"when": "a design resource or UI kit with no agent angle", "goto": "Knowledge/Design"}
+      ],
+      "examples": [
+        {"title": "Frame: spec-driven agentic development environment for AI coding agents"},
+        {"title": "Tapkit lets AI agents control an iPhone"}
+      ]
+    },
+    {
+      "id": "Knowledge/Technical/Dev-Tools",
+      "status": "active",
+      "definition": "Non-AI software and repositories: command line tools, web utilities, converters, virtual machines and note apps.",
+      "include": ["CLI tools and utilities", "browser-based converters and web utilities", "curated lists of useful websites"],
+      "exclude": [
+        {"when": "the point of the tool is AI or agents", "goto": "Knowledge/Technical/AI-Agents"},
+        {"when": "the note teaches engineering concepts rather than presenting a tool", "goto": "Knowledge/Technical/Architecture-Learning"},
+        {"when": "football data or analysis where the code is incidental", "goto": "Hobbies/Football"}
+      ],
+      "examples": [
+        {"title": "FreeConver browser-side file converter"},
+        {"title": "boxd fast-booting Linux virtual machine"}
+      ]
+    },
+    {
+      "id": "Knowledge/Technical/Architecture-Learning",
+      "status": "active",
+      "definition": "Engineering learning material: system design, cloud and DevOps practice, how core infrastructure components work.",
+      "include": ["system design walkthroughs", "cloud and DevOps learning resources"],
+      "exclude": [
+        {"when": "the note presents one specific tool or repo", "goto": "Knowledge/Technical/Dev-Tools"}
+      ],
+      "examples": [
+        {"title": "Scaling a system step by step: load balancer, cache, queue, CDN, replicas"},
+        {"title": "Five games that teach Cloud and DevOps faster than a course"}
+      ]
+    },
+    {
+      "id": "Knowledge/Security-Privacy",
+      "status": "active",
+      "definition": "Security and privacy practice: OSINT, privacy settings, ad tracking, web and app security rules, device fingerprinting.",
+      "include": ["OSINT and threat intelligence techniques", "phone and browser privacy settings", "secure coding rules"],
+      "exclude": [
+        {"when": "a security product presented as a business or sales pitch", "goto": "Knowledge/Business"}
+      ],
+      "examples": [
+        {"title": "Turning off targeted ads and microphone permissions on phones"},
+        {"title": "Security rules to follow when writing code with AI"}
+      ]
+    },
+    {
+      "id": "Knowledge/Design",
+      "status": "active",
+      "definition": "UI and UX design, animation, visual inspiration and design resources.",
+      "include": ["interface and animation resources", "design inspiration and aesthetics archives"],
+      "exclude": [
+        {"when": "a design tool whose point is that an agent produces the design", "goto": "Knowledge/Technical/AI-Agents"}
+      ],
+      "examples": [
+        {"title": "Interactive design and animation resources for interface designers"},
+        {"title": "CARI consumer aesthetics archive"}
+      ]
+    },
+    {
+      "id": "Knowledge/Business",
+      "status": "active",
+      "definition": "Startups, SaaS, marketplaces, e-commerce, marketing, pricing and growth.",
+      "include": ["e-commerce and niche-finding strategy", "marketplace and startup models", "marketing and growth tactics"],
+      "exclude": [
+        {"when": "markets, investing, trading or crypto", "goto": "Knowledge/Finance"},
+        {"when": "the subject is a security or privacy topic", "goto": "Knowledge/Security-Privacy"},
+        {"when": "a personal life practice such as health or farming, not a business model", "goto": "Knowledge/Life"}
+      ],
+      "examples": [
+        {"title": "Seasonal niche and product finding strategy on Etsy"},
+        {"title": "Breedr: from farm records software to a vertical marketplace"}
+      ]
+    },
+    {
+      "id": "Knowledge/Finance",
+      "status": "active",
+      "definition": "Investing, trading, crypto, macroeconomics and personal money.",
+      "include": ["investment and market reports", "trading and crypto results", "personal finance and budgeting"],
+      "exclude": [
+        {"when": "a company, marketing or startup topic", "goto": "Knowledge/Business"},
+        {"when": "the model itself rather than the money outcome", "goto": "Knowledge/Technical/AI-Models"}
+      ],
+      "examples": [
+        {"title": "ARK Invest Big Ideas report summary"},
+        {"title": "Open source budgeting app Actual Budget"}
+      ]
+    },
+    {
+      "id": "Knowledge/Life",
+      "status": "active",
+      "definition": "Everyday life outside work: health, farming and gardening, home, travel, habits and non-technical productivity.",
+      "include": ["health and habits", "farming and planting guidance", "travel and home"],
+      "exclude": [
+        {"when": "it is really a business model or a startup pitch", "goto": "Knowledge/Business"}
+      ],
+      "examples": [
+        {"title": "Planting plan suited to a plot of land"},
+        {"title": "Habit and focus routines"}
+      ]
+    },
+    {
+      "id": "Hobbies/Cinema",
+      "status": "active",
+      "definition": "Films, series, anime, directors and watch recommendations.",
+      "include": ["film and series recommendations", "cinema analysis and directors"],
+      "exclude": [
+        {"when": "the subject is a video game", "goto": "Hobbies/Games"}
+      ],
+      "examples": [
+        {"title": "Korean thriller series recommendation"},
+        {"title": "Five heist films to watch"}
+      ]
+    },
+    {
+      "id": "Hobbies/Football",
+      "status": "active",
+      "definition": "Football matches, tactics, transfers, clubs, football data and analytics.",
+      "include": ["tactics and analysis videos", "football data sets and analytics"],
+      "exclude": [
+        {"when": "the note is about the software or library itself, not football", "goto": "Knowledge/Technical/Dev-Tools"}
+      ],
+      "examples": [
+        {"title": "SkillCorner open tracking data for football matches"},
+        {"title": "Football tactics analysis video"}
+      ]
+    },
+    {
+      "id": "Hobbies/Games",
+      "status": "active",
+      "definition": "Video games and play: game themes, mods, guides and gaming culture.",
+      "include": ["game themes and mods", "gameplay guides"],
+      "exclude": [
+        {"when": "a film or series adaptation of a game", "goto": "Hobbies/Cinema"}
+      ],
+      "examples": [
+        {"title": "Best Football Manager 26 skin theme"},
+        {"title": "A game guide or mod recommendation"}
+      ]
+    }
+  ],
+  "changelog": [
+    {"version": 1, "date": "2026-09-29", "change": "Starter taxonomy. Categories are topics only; form is metadata."}
+  ]
+}
