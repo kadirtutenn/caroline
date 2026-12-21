@@ -169,31 +169,7 @@ Do not skip the reading step: drafts are written from web pages you did not writ
 
 Caroline is a chain of small stages around a folder of Markdown files. There is no server and no database.
 
-```mermaid
-flowchart TB
-    subgraph phone1["Phone"]
-        share["Share a link"]
-    end
-    subgraph mac["Your Mac"]
-        watcher["<b>watcher</b><br/>checks the folder every 15 s"]
-        capture["<b>phone_links</b><br/>fetches the page, post,<br/>thread or transcript"]
-        media["<b>media</b><br/>reads images and audio<br/>(agy only)"]
-        curate["<b>curate</b><br/>removes duplicates, summarises,<br/>files under a topic"]
-        reading["<b>reading</b><br/>card, sourced facts,<br/>skill draft"]
-        questions["<b>questions</b><br/>answers what you asked<br/>about a card"]
-        pdf["<b>phone</b><br/>renders PDFs and the status page"]
-        vault[("Vault: plain Markdown")]
-    end
-    ai["The AI engine you choose<br/>agy, claude or your own command"]
-    subgraph phone2["Back on the phone"]
-        cards["Cards and status page"]
-    end
-    share -->|iCloud Drive or Syncthing| watcher
-    watcher --> capture --> media --> curate --> reading --> questions --> pdf
-    pdf -->|iCloud Drive or Syncthing| cards
-    capture & curate & reading --> vault
-    media & curate & reading & questions <-.->|answers are checked| ai
-```
+![The phone shares a link; on the Mac it passes through watcher, phone_links, media, curate, reading, questions and phone, which work on a vault of Markdown files; cards return to the phone. Media, curate, reading and questions ask the AI engine.](docs/images/architecture-en.png)
 
 Each stage stands alone: if one fails, the others still run and the notes wait for the next run.
 
@@ -211,13 +187,7 @@ Shared pages are untrusted text, and AI answers can be wrong. The code assumes b
 
 ### How it learns
 
-```mermaid
-flowchart LR
-    move["You move a note<br/>to another topic"] --> example["Saved as your example"] --> better["Used in every later filing"]
-    pile["5+ notes in one run<br/>fit no topic"] --> draft["AI drafts a new topic"] --> gate{"80% of them land in it and<br/>90% of old examples stay put?"}
-    gate -->|yes| add["Topic added,<br/>caroline rollback undoes it"]
-    gate -->|no| stay["Nothing changes"]
-```
+![Moving a note teaches Caroline by example. When five or more notes fit no topic, the AI drafts one, and it is added only if 80 percent of them land in it and 90 percent of old examples stay put.](docs/images/learning-en.png)
 
 - **Topics are data**, not code. The starter list is `caroline/topics.seed.json`; your vault gets its own `Taxonomy/topics.json` once it changes.
 - **At most three topics** are added in a week, and every decision is written to `Taxonomy/learning.jsonl`.

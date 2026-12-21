@@ -167,31 +167,7 @@ Okuma adımını atlama: taslaklar senin yazmadığın web sayfalarından üreti
 
 Caroline, bir Markdown klasörünün etrafında çalışan küçük aşamalardan oluşan bir zincirdir. Sunucu ve veritabanı yoktur.
 
-```mermaid
-flowchart TB
-    subgraph phone1["Telefon"]
-        share["Bir link paylaş"]
-    end
-    subgraph mac["Mac'in"]
-        watcher["<b>watcher</b><br/>klasöre 15 saniyede bir bakar"]
-        capture["<b>phone_links</b><br/>sayfayı, gönderiyi, diziyi<br/>veya video metnini alır"]
-        media["<b>media</b><br/>görsel ve sesi okur<br/>(yalnızca agy)"]
-        curate["<b>curate</b><br/>tekrarı ayıklar, özetler,<br/>konusuna yerleştirir"]
-        reading["<b>reading</b><br/>kart, kaynaklı bilgi,<br/>skill taslağı"]
-        questions["<b>questions</b><br/>kart hakkında sorduğunu<br/>cevaplar"]
-        pdf["<b>phone</b><br/>PDF'leri ve durum sayfasını üretir"]
-        vault[("Kasa: düz Markdown")]
-    end
-    ai["Seçtiğin yapay zekâ motoru<br/>agy, claude veya kendi komutun"]
-    subgraph phone2["Yeniden telefonda"]
-        cards["Kartlar ve durum sayfası"]
-    end
-    share -->|iCloud Drive veya Syncthing| watcher
-    watcher --> capture --> media --> curate --> reading --> questions --> pdf
-    pdf -->|iCloud Drive veya Syncthing| cards
-    capture & curate & reading --> vault
-    media & curate & reading & questions <-.->|cevaplar denetlenir| ai
-```
+![Telefon bir link paylaşır; Mac'te watcher, phone_links, media, curate, reading, questions ve phone aşamalarından geçer, hepsi Markdown kasası üzerinde çalışır; kartlar telefona döner. Yapay zekâya media, curate, reading ve questions sorar.](docs/images/architecture-tr.png)
 
 Aşamalar birbirinden bağımsızdır: biri hata verirse diğerleri yine çalışır, notlar bir sonraki çalıştırmayı bekler.
 
@@ -209,13 +185,7 @@ Paylaşılan sayfalar güvenilmeyen metindir, yapay zekânın cevabı da yanlı�
 
 ### Nasıl öğrenir
 
-```mermaid
-flowchart LR
-    move["Bir notu başka<br/>konuya taşırsın"] --> example["Senin örneğin olarak saklanır"] --> better["Sonraki her yerleştirmede kullanılır"]
-    pile["Tek çalıştırmada 5+ not<br/>hiçbir konuya uymaz"] --> draft["Yapay zekâ yeni konu taslağı yazar"] --> gate{"Notların %80'i oraya düşüyor ve<br/>eski örneklerin %90'ı yerinde mi?"}
-    gate -->|evet| add["Konu eklenir,<br/>caroline rollback geri alır"]
-    gate -->|hayır| stay["Hiçbir şey değişmez"]
-```
+![Bir notu taşımak Caroline'a örnek olur. Beş veya daha çok not hiçbir konuya uymazsa yapay zekâ konu taslağı yazar; konu ancak notların yüzde 80'i oraya düşer ve eski örneklerin yüzde 90'ı yerinde kalırsa eklenir.](docs/images/learning-tr.png)
 
 - **Konular veridir**, kod değil. Başlangıç listesi `caroline/topics.seed.json`; değiştiği anda kasanda sana ait `Taxonomy/topics.json` oluşur.
 - **Haftada en fazla üç konu** eklenir ve her karar `Taxonomy/learning.jsonl` dosyasına yazılır.
