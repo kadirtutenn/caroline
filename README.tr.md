@@ -212,6 +212,20 @@ Caroline, bir Markdown klasörünün etrafında çalışan küçük aşamalardan
 
 Aşamalar birbirinden bağımsızdır: biri hata verirse diğerleri yine çalışır, notlar bir sonraki çalıştırmayı bekler.
 
+### Bir not nasıl saklanır
+
+Bir link, bir Markdown dosyası olur. Dosya, bilgiyi Markdown olarak tutmak için açık bir biçim olan [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) (OKF) başlığıyla başlar; böylece başka araçlar kasanı Caroline olmadan da okuyabilir:
+
+![Üç bölümlü gerçek bir not: tür, açıklama, etiket, kaynak, konu ve karar içeren başlık bilgisi; yapay zekânın yazdığı özet; kaynak linki ve alınan metin](docs/images/note-tr.png)
+
+`type`, dosyanın türünü söyler. Paylaşılan linkten gelen notlar, hangi konuya yerleşirse yerleşsin `Inbox` olarak kalır.
+
+Diğer dosyalar bu notu gösterir; her bilgi, kart ve skill taslağı böylece kaynağına kadar izlenebilir:
+
+![Ortada not; link defteri, konu dizini, bilgi sayfası, okuma kartı ve skill taslağı onu gösterir. Altta Taxonomy ve yedekler](docs/images/vault-tr.png)
+
+OKF'den iki fark var: bağlantılar Obsidian'ın `[[not]]` biçimindedir ve `index.md` de notları bu biçimde listeler.
+
 ### İşler ters giderse
 
 Paylaşılan sayfalar güvenilmeyen metindir, yapay zekânın cevabı da yanlış olabilir. Kod ikisini de baştan varsayar.

@@ -156,7 +156,7 @@ def keep(store: Path, note: Path, title: str, extra: dict[str, str]) -> None:
     lines = [f"{card(ln)} ({link})" for ln in extra.get("Bilgi kaydı", "").splitlines() if ln.startswith("- **")]
     topic = fm_get(note.read_text(encoding="utf-8"), "topic") or "Inbox/Review"
     page = store / topic / t("_Bilgi.md")
-    old = page.read_text(encoding="utf-8") if page.is_file() else f"# {topic.split('/')[-1]}: {t('bilinenler')}\n\n{t('Okunan kaynaklardan otomatik çıkarılır. Her satırın sonunda kaynağı var.')}\n"
+    old = page.read_text(encoding="utf-8") if page.is_file() else f"---\ntype: Facts\n---\n\n# {topic.split('/')[-1]}: {t('bilinenler')}\n\n{t('Okunan kaynaklardan otomatik çıkarılır. Her satırın sonunda kaynağı var.')}\n"
     if lines and link not in old:
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text(old.rstrip() + "\n" + "\n".join(lines) + "\n", encoding="utf-8")

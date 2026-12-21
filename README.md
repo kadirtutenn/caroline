@@ -218,6 +218,20 @@ Caroline is a chain of small stages around a folder of Markdown files. Caroline 
 
 Each stage stands alone: if one fails, the others still run and the notes wait for the next run.
 
+### How a note is stored
+
+One link becomes one Markdown file. It starts with a header in the [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) (OKF), an open convention for knowledge kept as Markdown, so other tools can read your vault without Caroline:
+
+![A real note in three parts: a header with type, description, tags, source, topic and decision; a summary written by the AI; and the source link with the fetched text](docs/images/note-en.png)
+
+`type` says what kind of file it is. Notes that came from a shared link keep `Inbox`, wherever they are filed.
+
+The other files point at that note, so every fact, card and skill draft can be traced back to its source:
+
+![The note in the middle; the ledger, topic index, facts page, reading card and skill draft point at it. Taxonomy and backups sit below](docs/images/vault-en.png)
+
+Two things differ from OKF: links use Obsidian's `[[note]]` form, and `index.md` lists notes in that form too.
+
 ### What happens when things go wrong
 
 Shared pages are untrusted text, and AI answers can be wrong. The code assumes both.

@@ -702,7 +702,11 @@ def import_links(source: Path, store: Path, limit: int | None = None) -> dict[st
     }
 
 
-SHARED_LINKS_HEADER = """# iPhone Paylaşılan Bağlantılar Defteri (Shared Links Ledger)
+SHARED_LINKS_HEADER = """---
+type: Ledger
+---
+
+# iPhone Paylaşılan Bağlantılar Defteri (Shared Links Ledger)
 
 Bu dosya, iPhone üzerinden paylaştığınız bağlantıların durumunu, geliş tarihini ve kasanızda nereye işlendiğini takip eder.
 
@@ -714,7 +718,11 @@ Bu dosya, iPhone üzerinden paylaştığınız bağlantıların durumunu, geliş
 |---|---|---|---|---|
 """
 
-SHARED_LINKS_HEADER_EN = """# Shared links
+SHARED_LINKS_HEADER_EN = """---
+type: Ledger
+---
+
+# Shared links
 
 Every link sent from the phone, when it arrived and the note it became.
 

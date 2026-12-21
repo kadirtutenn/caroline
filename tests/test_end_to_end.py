@@ -70,6 +70,13 @@ def test_english_output_has_no_turkish_left_in_it(tmp_path, monkeypatch):
             assert not turkish.search(path.read_text(encoding="utf-8")), (path, turkish.search(path.read_text(encoding="utf-8")))
 
 
+def test_every_file_in_the_vault_says_what_type_it_is(tmp_path, monkeypatch):
+    store, _, _ = share_one_link(tmp_path, monkeypatch)
+    files = [p for p in store.rglob("*.md") if ".curate" not in p.parts and p.name != "index.md"]
+    types = {re.match(r"---\n(?:.*\n)*?type: (\w+)\n(?:.*\n)*?---\n", p.read_text(encoding="utf-8"))[1] for p in files}
+    assert types == {"Inbox", "Digest", "Facts", "SkillDraft", "Ledger"}
+
+
 def test_every_word_the_code_asks_for_has_a_translation(monkeypatch):
     source = "\n".join(p.read_text(encoding="utf-8") for p in Path(words.__file__).parent.glob("*.py"))
     asked = {m[2] for m in re.finditer(r"""\b(?:t|word)\((["'])((?:\\.|(?!\1).)+)\1\)""", source)}
