@@ -5,8 +5,8 @@
 [Türkçe](README.tr.md) · MIT licensed, free to use, change and share.
 
 ```text
-iPhone: Share → "Send to Brain"
-        │  (iCloud Drive folder)
+Phone: Share → "Send to Brain"  (Android: Termux)
+        │  (iPhone: iCloud Drive, Android: Syncthing)
         ▼
 Mac: Caroline fetches the page, post, thread or transcript
         │
@@ -20,7 +20,8 @@ Everything is plain Markdown in a folder you own. Open it with Obsidian, or poin
 
 ## Requirements
 
-- A Mac with Python 3.11+ and iCloud Drive. An iPhone on the same Apple account.
+- A Mac with Python 3.11+ and [pipx](https://pipx.pypa.io) (`brew install pipx && pipx ensurepath`).
+- An iPhone on the same Apple account with iCloud Drive on, or an Android phone.
 - One AI engine: [Claude Code](https://claude.com/claude-code) (`claude`), Antigravity (`agy`), or any command that reads a prompt on stdin, such as a local Ollama model.
 - Optional: `ffmpeg`, for reading reels and videos.
 
@@ -38,13 +39,81 @@ Keep the vault out of `Desktop`, `Documents` and `Downloads`: macOS blocks backg
 
 ## Connect the phone
 
-In the iPhone **Shortcuts** app, create a shortcut named `Send to Brain`:
+Run `caroline init` on the Mac first; it creates the folder the phone writes to. Then follow the section for your phone.
 
-1. In its details, turn on **Show in Share Sheet** and accept **URLs** and **Safari web pages**.
-2. Add **Text** and put **Shortcut Input** in it.
-3. Add **Append to Text File** and set the file to `Brain-Link-Inbox/links.txt` in iCloud Drive.
+### iPhone
 
-Now use Share → `Send to Brain` in any app. For screenshots and files, save them to `iCloud Drive/Brain-File-Inbox`.
+The iPhone and the Mac must use the same Apple account, with iCloud Drive on in both.
+
+1. Open the **Shortcuts** app, tap **+** to create a shortcut and name it `Send to Brain`.
+2. In its **ⓘ** (Details) screen, turn on **Show in Share Sheet**. In the input row that appears at the top, leave only **URLs** and **Safari web pages** selected.
+3. Add the **Text** action and put the **Shortcut Input** variable in it.
+4. Below it, add **Append to Text File** and fill it in:
+   - What to append: the **Text** from the previous step
+   - **Folder**: `Brain-Link-Inbox` in iCloud Drive
+   - **File Path**: `links.txt` (created if it does not exist)
+   - **Make New Line**: on
+5. Start the background service on the Mac:
+
+```sh
+caroline install
+```
+
+**Try it:** open an article in Safari and choose Share → `Send to Brain`. If the iPhone asks for permission the first time, allow it. Within a few minutes
+`iCloud Drive/Brain Okuma Özetleri/00-Durum.pdf` appears in the Files app with your link on it.
+
+Screenshots and files need no shortcut: use Share → **Save to Files** and pick `iCloud Drive/Brain-File-Inbox`.
+
+### Android
+
+No iCloud needed: Termux writes the link into a folder, Syncthing carries the folder to the Mac and brings the PDFs back.
+This route has not been tried on a real Android phone yet; reports are welcome.
+
+1. On the phone, install [Termux](https://f-droid.org/packages/com.termux/) and [Syncthing-Fork](https://f-droid.org/packages/com.github.catfriend1.syncthingfork/) from F-Droid.
+2. Open Termux, run this and grant the storage permission it asks for:
+
+```sh
+termux-setup-storage
+```
+
+3. After granting it, paste this into Termux. It creates the folders and the small script that saves a shared link:
+
+```sh
+mkdir -p ~/bin ~/storage/shared/Caroline/links ~/storage/shared/Caroline/files ~/storage/shared/Caroline/cards
+cat > ~/bin/termux-url-opener <<'EOF'
+#!/data/data/com.termux/files/usr/bin/sh
+printf '%s\n' "$1" >> ~/storage/shared/Caroline/links/links.txt
+EOF
+chmod +x ~/bin/termux-url-opener
+```
+
+4. Install Syncthing on the Mac, then open `http://127.0.0.1:8384` in a browser:
+
+```sh
+brew install syncthing && brew services start syncthing
+```
+
+5. Pair the two devices: in Syncthing on the phone, add a device and enter the Mac's device ID (the page on the Mac also shows it as a QR code). Accept the request on the Mac.
+6. In Syncthing on the phone, add the `Caroline` folder from internal storage and share it with the Mac. When the Mac asks to accept the folder, set its path to `~/CarolinePhone`.
+7. Start Caroline on the Mac with that folder:
+
+```sh
+export CAROLINE_READING_DIR=~/CarolinePhone/cards
+caroline init --link-inbox ~/CarolinePhone/links --file-inbox ~/CarolinePhone/files
+caroline install --link-inbox ~/CarolinePhone/links --file-inbox ~/CarolinePhone/files
+```
+
+**Try it:** open an article in the browser and choose Share → **Termux**. Within a few minutes `Caroline/cards/00-Durum.pdf` appears on the phone with your link on it.
+
+- Termux accepts a bare link only. When an app adds text around the link, copy the link and share that instead.
+- If syncing stops, lift the battery restriction for Syncthing in Android settings.
+- Wherever `iCloud Drive/Brain Okuma Özetleri` is mentioned below, read `Caroline/cards`.
+
+### If a link does not arrive
+
+1. Is the Mac on and online? The Mac does the work; links sent while it is off wait in line.
+2. Did the link reach the Mac? On the Mac, open `iCloud Drive/Brain-Link-Inbox/links.txt` (iPhone) or `~/CarolinePhone/links/links.txt` (Android). If the link is not there, the problem is on the phone or in syncing.
+3. If the link is in the file, the problem is on the Mac: see the logs in `~/Library/Logs/Caroline`.
 
 ## Run
 
@@ -112,7 +181,7 @@ Section headings, folder names and the status page are Turkish for now. Pull req
 ## Limits
 
 - Only `agy` reads images and audio for now. With other engines, image-only posts keep just their caption.
-- Android and Windows/Linux are untested. `caroline watch --link-inbox <folder>` works on any folder your phone can sync text files into, so a tool like Syncthing should do.
+- The Android route above and Windows/Linux are untested. `caroline watch --link-inbox <folder>` works on any folder your phone can sync text files into.
 - Small local models may fail the answer checks; the note then waits for the next run.
 
 ## Share the brain between computers and agents

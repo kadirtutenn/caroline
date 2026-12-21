@@ -5,8 +5,8 @@
 [English](README.md) · MIT lisanslı: ücretsiz kullan, değiştir, paylaş.
 
 ```text
-iPhone: Paylaş → "Send to Brain"
-        │  (iCloud Drive klasörü)
+Telefon: Paylaş → "Send to Brain"  (Android: Termux)
+        │  (iPhone: iCloud Drive, Android: Syncthing)
         ▼
 Mac: Caroline sayfayı, gönderiyi, diziyi veya video metnini alır
         │
@@ -20,7 +20,8 @@ Her şey sana ait bir klasörde düz Markdown olarak durur. Obsidian ile açabil
 
 ## Gerekenler
 
-- Python 3.11+ ve iCloud Drive olan bir Mac, aynı Apple hesabında bir iPhone.
+- Python 3.11+ ve [pipx](https://pipx.pypa.io) olan bir Mac (`brew install pipx && pipx ensurepath`).
+- iCloud Drive'ı açık, aynı Apple hesabında bir iPhone; veya bir Android telefon.
 - Bir yapay zekâ motoru: [Claude Code](https://claude.com/claude-code) (`claude`), Antigravity (`agy`) veya istemi stdin'den okuyan herhangi bir komut (örneğin yerel bir Ollama modeli).
 - İsteğe bağlı: Reels ve videoları okumak için `ffmpeg`.
 
@@ -37,13 +38,81 @@ Kasayı `Desktop`, `Documents` veya `Downloads` içine koyma: macOS arka plandak
 
 ## Telefonu bağla
 
-iPhone'daki **Kestirmeler** uygulamasında `Send to Brain` adlı bir kestirme oluştur:
+Önce Mac'te `caroline init` çalışmış olmalı; telefonun yazacağı klasörü o oluşturur. Sonra telefonuna uyan bölümü izle.
 
-1. Ayrıntılarında **Paylaşma Sayfasında Göster**'i aç; **URL'ler** ve **Safari web sayfaları**nı kabul et.
-2. **Metin** eylemi ekle, içine **Kestirme Girdisi**'ni koy.
-3. **Metin Dosyasına Ekle** eylemini ekle; dosya olarak iCloud Drive'daki `Brain-Link-Inbox/links.txt`'yi seç.
+### iPhone
 
-Artık her uygulamada Paylaş → `Send to Brain` yeterli. Ekran görüntüsü ve dosyaları `iCloud Drive/Brain-File-Inbox` klasörüne kaydet.
+iPhone ile Mac aynı Apple hesabında olmalı ve ikisinde de iCloud Drive açık olmalı.
+
+1. **Kestirmeler** uygulamasını aç, **+** ile yeni bir kestirme oluştur ve adını `Send to Brain` yap.
+2. Kestirmenin **ⓘ** (Ayrıntılar) ekranında **Paylaşma Sayfası'nda Göster**'i aç. En üstte beliren giriş satırında yalnızca **URL'ler** ve **Safari web sayfaları** seçili kalsın.
+3. **Metin** eylemini ekle, içine **Kestirme Girişi** değişkenini koy.
+4. Altına **Metin Dosyasının Sonuna Ekle** eylemini ekle ve şöyle doldur:
+   - Eklenecek içerik: bir önceki adımdaki **Metin**
+   - **Klasör**: iCloud Drive içindeki `Brain-Link-Inbox`
+   - **Dosya Yolu**: `links.txt` (dosya yoksa kendisi oluşur)
+   - **Yeni Satır Yap**: açık
+5. Mac'te arka plan servisini başlat:
+
+```sh
+caroline install
+```
+
+**Dene:** Safari'de bir yazı aç, Paylaş → `Send to Brain` de. İlk seferde iPhone izin sorarsa izin ver. Birkaç dakika içinde Dosyalar uygulamasında
+`iCloud Drive/Brain Okuma Özetleri/00-Durum.pdf` görünür ve linkin orada yazar.
+
+Ekran görüntüsü ve dosyalar için kestirme gerekmez: Paylaş → **Dosyalar'a Kaydet** ile `iCloud Drive/Brain-File-Inbox` klasörüne kaydet.
+
+### Android
+
+iCloud gerekmez: Termux linki bir klasöre yazar, Syncthing klasörü Mac'e taşır ve PDF'leri geri getirir.
+Bu yol gerçek bir Android telefonda henüz denenmedi; geri bildirim beklenir.
+
+1. Telefona F-Droid'den [Termux](https://f-droid.org/packages/com.termux/) ve [Syncthing-Fork](https://f-droid.org/packages/com.github.catfriend1.syncthingfork/) kur.
+2. Termux'u aç, şunu çalıştır ve çıkan depolama iznini ver:
+
+```sh
+termux-setup-storage
+```
+
+3. İzin verdikten sonra Termux'a şunu yapıştır. Klasörleri ve paylaşılan linki kaydeden küçük betiği oluşturur:
+
+```sh
+mkdir -p ~/bin ~/storage/shared/Caroline/links ~/storage/shared/Caroline/files ~/storage/shared/Caroline/cards
+cat > ~/bin/termux-url-opener <<'EOF'
+#!/data/data/com.termux/files/usr/bin/sh
+printf '%s\n' "$1" >> ~/storage/shared/Caroline/links/links.txt
+EOF
+chmod +x ~/bin/termux-url-opener
+```
+
+4. Mac'e Syncthing kur, sonra tarayıcıda `http://127.0.0.1:8384` adresini aç:
+
+```sh
+brew install syncthing && brew services start syncthing
+```
+
+5. İki cihazı eşleştir: telefondaki Syncthing'de yeni cihaz ekle ve Mac'in cihaz kimliğini gir (Mac'teki sayfada QR kod olarak da görünür). Mac'te gelen isteği onayla.
+6. Telefondaki Syncthing'de dahili depolamadaki `Caroline` klasörünü ekleyip Mac ile paylaş. Mac'te gelen klasörü onaylarken yol olarak `~/CarolinePhone` yaz.
+7. Mac'te Caroline'ı bu klasörle başlat:
+
+```sh
+export CAROLINE_READING_DIR=~/CarolinePhone/cards
+caroline init --link-inbox ~/CarolinePhone/links --file-inbox ~/CarolinePhone/files
+caroline install --link-inbox ~/CarolinePhone/links --file-inbox ~/CarolinePhone/files
+```
+
+**Dene:** Tarayıcıda bir yazı aç, Paylaş → **Termux** de. Birkaç dakika içinde telefonda `Caroline/cards/00-Durum.pdf` görünür ve linkin orada yazar.
+
+- Termux yalnızca çıplak linki kabul eder. Uygulama linkin yanına metin ekliyorsa linki kopyalayıp onu paylaş.
+- Eşitleme duruyorsa Android ayarlarından Syncthing için pil kısıtlamasını kaldır.
+- Aşağıda `iCloud Drive/Brain Okuma Özetleri` geçen yerleri `Caroline/cards` diye oku.
+
+### Link gelmiyorsa
+
+1. Mac açık ve internete bağlı mı? Linkleri Mac işler; kapalıyken gönderdiklerin sırada bekler.
+2. Link Mac'e ulaştı mı? iPhone'da `iCloud Drive/Brain-Link-Inbox/links.txt`, Android'de `~/CarolinePhone/links/links.txt` dosyasını Mac'te aç. Link yoksa sorun telefonda veya eşitlemededir.
+3. Link dosyada varsa sorun Mac'tedir: `~/Library/Logs/Caroline` içindeki kayıtlara bak.
 
 ## Çalıştır
 
@@ -109,7 +178,7 @@ Okuma adımını atlama: taslaklar senin yazmadığın web sayfalarından üreti
 ## Sınırlar
 
 - Görsel ve sesi şimdilik yalnızca `agy` okur. Diğer motorlarda sadece görselden oluşan gönderilerin açıklaması kalır.
-- Android ile Windows/Linux denenmedi. `caroline watch --link-inbox <klasör>`, telefonunun metin dosyası eşitleyebildiği her klasörle çalışır; Syncthing gibi bir araç iş görmelidir.
+- Yukarıdaki Android yolu ile Windows/Linux denenmedi. `caroline watch --link-inbox <klasör>`, telefonunun metin dosyası eşitleyebildiği her klasörle çalışır.
 - Küçük yerel modeller cevap doğrulamasını geçemeyebilir; not bir sonraki çalıştırmayı bekler.
 
 ## Beyni bilgisayarlar ve ajanlar arasında paylaş
